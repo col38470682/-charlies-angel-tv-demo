@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Charlie’s Angel TV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111015;color:#faf4ea;font:16px system-ui}main,header,nav{max-width:560px;margin:auto}header{padding:18px 20px;color:#f4ce80;border-bottom:1px solid #423843;display:flex;justify-content:space-between;gap:10px}main{padding:20px 20px 100px}h1{font-size:32px;line-height:1.1;margin:8px 0 20px}h2{font-size:20px;margin:0 0 8px}p{line-height:1.5}small{color:#ccc2d2}.card,fieldset{border:1px solid #4c4150;border-radius:16px;background:#26222d;padding:16px;margin:12px 0}.hero{padding-top:67px;background:radial-gradient(ellipse at top right,#775436,transparent 70%),#252034}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scores .card{overflow-wrap:anywhere}.number{font-size:30px;color:#f4ce80;font-weight:bold}button,input,select,textarea{font:inherit;min-height:44px;border-radius:10px;border:1px solid #675767;padding:8px 12px;background:#322a3a;color:#fff}button{cursor:pointer}button.primary{background:#f4ce80;color:#241b14;font-weight:700}label{display:grid;gap:6px;margin:10px 0}input,select,textarea{width:100%}nav{position:fixed;bottom:0;left:0;right:0;background:#25212b;border-top:1px solid #4c4150;display:grid;grid-template-columns:repeat(5,1fr);padding:5px 4px max(5px,env(safe-area-inset-bottom))}nav button{font-size:11px;border:0;padding:4px;background:transparent}nav span{display:block;font-size:19px}nav [aria-current]{color:#f4ce80}#notice{color:#f4ce80}
+</style>
+<header><strong>Charlie’s Angel TV</strong><small>Maquette interactive</small></header><main id="screen"></main><nav id="nav" aria-label="Navigation principale"></nav>
+<script>
+const screen=document.querySelector('#screen'),nav=document.querySelector('#nav');
+const rounds=['Huitièmes de finale','Quarts de finale','Demi-finales','Finale'];
+const challenges=['Improvisation','Montage vidéo','Récit sur un thème','Performance libre'];
+const modes=['Challenge unique','Challenges par tour'];
+const participation=['Créateur seul','En duo','Partenaire représentant'];
+const demoCode='482619';
+const state={page:'home',tab:'home',account:'@MayaTV',bio:'Création vidéo et improvisation.',feed:'Pour toi',round:1,invitations:{},results:{},tournament:{name:'Coupe des créateurs',mode:modes[1],rules:rounds.map((_,i)=>({title:challenges[i],criteria:'Créativité et respect des consignes',seconds:120,role:participation[i===1?2:0]}))}};
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const button=(label,action,primary=false)=>'<button type="button" data-action="'+action+'"'+(primary?' class="primary"':'')+'>'+esc(label)+'</button>';
+const card=body=>'<section class="card">'+body+'</section>';
+const opt=(items,selected)=>items.map(item=>'<option'+(item===selected?' selected':'')+'>'+esc(item)+'</option>').join('');
+const title=t=>'<h1>'+esc(t)+'</h1>';
+const rule=()=>state.tournament.rules[state.round];
+const invite=()=>state.invitations[state.inviteRound??state.round];
+const partner=()=>{const i=state.invitations[state.round];return i?.status==='acceptée'?i.pseudo:''};
+const sides=()=>[state.account,'@RicoTV'];
+const score=s=>Number(!!s.like)+Math.floor((s.taps||0)/10)+(s.comment?2:0)+(s.share?3:0)+(s.gifts||0);
+const time=()=>Math.floor(state.match.seconds/60)+':'+String(state.match.seconds%60).padStart(2,'0');
+const notice=message=>document.querySelector('#notice').textContent=message;
+function go(page,tab=state.tab){state.page=page;state.tab=tab;render();scrollTo(0,0);}
+function rules(t){return t.rules.map((r,i)=>card('<h2>'+rounds[i]+'</h2><p>'+esc(r.title)+' · '+r.seconds+' s</p><small>'+esc(r.criteria)+' · '+esc(r.role)+'</small>')).join('');}
+function fields(mode){return (mode===modes[0]?['Tous les tours']:rounds).map((r,i)=>'<fieldset><legend>'+r+'</legend><label>Épreuve<input required value="'+challenges[i]+'"></label><label>Critères<input required value="Créativité et respect des consignes"></label><label>Durée en secondes<input type="number" min="10" max="3600" value="120" required></label><label>Participation<select>'+opt(participation,participation[i===1?2:0])+'</select></label></fieldset>').join('');}
+function render(){
+ const t=state.tournament,r=rule(),i=invite(),m=state.match,eligible=rounds.filter((_,n)=>t.rules[n].role!==participation[0]);
+ const pages={
+ home:()=>'<div class="row">'+button('Pour toi','feed0',state.feed==='Pour toi')+button('Abonnements','feed1',state.feed==='Abonnements')+'</div>'+title(state.feed)+'<section class="card hero"><small>À la une</small><h2>'+esc(t.name)+'</h2>'+button('Voir le tournoi','tournament',true)+'</section>'+card('<h2>Montage créatif</h2><p>@MayaTV · Vidéo de démonstration</p>'+button(state.favorite?'Retirer des favoris':'Ajouter aux favoris','favorite')),
+ explore:()=>title('Explorer')+'<label>Rechercher un créateur<input id="search" placeholder="@pseudo"></label><div id="profiles">'+button('@MayaTV','public0')+' '+button('@StudioNoa','public1')+'</div>'+card('<h2>Tendances</h2><p>Montage vidéo · Improvisation</p>'+button('Tournois et matchs','tourneys',true)),
+ public:()=>title(state.publicProfile)+card('Profil public de démonstration')+button('Explorer','explore'),
+ create:()=>title('Créer')+'<div class="row">'+['Vidéo','Photo','En direct'].map((x,n)=>button(x,'media'+n)).join('')+'</div>',
+ media:()=>title(state.media)+'<form data-form="media"><label>Titre<input required></label>'+(state.media==='En direct'?'<p>Direct simulé</p>':'<label>Média de test<input type="file" accept="'+(state.media==='Photo'?'image/*':'video/*')+'"></label>')+'<button class="primary">Simuler la publication</button></form>',
+ inbox:()=>title('Boîte de réception')+'<div class="row">'+button('Messages','messages')+button('Alertes','alerts')+button('Demandes','inbox',true)+'</div>'+card('<h2>Invitations de tournoi</h2>'+Object.entries(state.invitations).map(([n,x])=>'<p>'+esc(x.pseudo)+' · '+rounds[n]+' · '+x.status+'</p>'+button('Voir l’invitation','invite'+n)).join('')+(!Object.keys(state.invitations).length?'<p>Aucune invitation.</p>':'')),
+ messages:()=>title('Messages')+card('Aucun message dans la démonstration.')+button('Retour','inbox'),
+ alerts:()=>title('Alertes')+card(Object.keys(state.results).length?button('Voir les résultats','bracket'):'Aucune nouvelle alerte.')+button('Retour','inbox'),
+ profile:()=>'<section class="card hero"><small>Mon profil</small>'+title(state.account)+'</section><p>'+esc(state.bio)+'</p><div class="row">'+button('Publications','posts')+button('Favoris','favorites')+button('Modifier le profil','edit')+button('Espace créateur','creator',true)+'</div>'+card(state.showFavorites?(state.favorite?'Montage créatif · @MayaTV':'Aucun favori.'):esc(state.publication||'Aucune nouvelle publication.')),
+ edit:()=>title('Modifier le profil')+'<form data-form="bio"><label>Bio<textarea maxlength="150">'+esc(state.bio)+'</textarea></label><button class="primary">Enregistrer</button></form>',
+ creator:()=>title('Espace créateur')+'<div class="row">'+button('Créer un tournoi','builder',true)+button('Mon inscription','enroll')+button('Essayer la connexion','welcome')+'</div>',
+ welcome:()=>title('Bienvenue')+'<p>Teste le parcours de connexion avec des données fictives.</p>'+button('Connexion ou inscription','phone',true),
+ phone:()=>title('Ton numéro')+'<form data-form="phone"><label>Numéro fictif<input type="tel" required></label><button class="primary">Continuer</button></form>',
+ sms:()=>title('Confirmer le code')+'<form data-form="sms"><label>Code de simulation · '+demoCode+'<input inputmode="numeric" maxlength="6" required></label><button class="primary">Confirmer</button></form>',
+ pseudo:()=>title('Choisir ton pseudo')+'<form data-form="pseudo"><label>Pseudo<input pattern="@?[A-Za-z0-9_.]+" maxlength="24" required></label><button class="primary">Entrer dans TV</button></form>',
+ tourneys:()=>title('Tournois')+card('<h2>'+esc(t.name)+'</h2>'+button('Voir les épreuves','tournament',true)),
+ tournament:()=>title(t.name)+'<p>'+esc(t.mode)+' · Élimination directe</p>'+rules(t)+'<div class="row">'+button('S’inscrire','enroll',true)+button('Tableau des qualifications','bracket')+'</div>',
+ builder:()=>title('Créer un tournoi')+'<form data-form="tournament"><label>Nom<input required maxlength="60"></label><label>Format<select id="mode">'+opt(modes,modes[1])+'</select></label><div id="rules">'+fields(modes[1])+'</div><button class="primary">Aperçu du tournoi</button></form>',
+ review:()=>title(state.draft.name)+'<p>'+esc(state.draft.mode)+'</p>'+rules(state.draft)+button('Publier dans la maquette','publish',true),
+ enroll:()=>title('Inscription au tournoi')+'<p>'+esc(state.account)+' · '+esc(t.name)+'</p>'+(state.enrolled?'<p>Inscription confirmée.</p>':button('Confirmer mon inscription','enroll-confirm',true))+(state.enrolled&&eligible.length?card('<h2>Inviter un partenaire</h2><form data-form="invite"><label>Tour<select>'+opt(eligible,rounds[state.round])+'</select></label><label>Pseudo<input placeholder="@StudioNoa" pattern="@?[A-Za-z0-9_.]+" maxlength="24" required></label><button>Envoyer l’invitation</button></form>'):'')+'<div class="row">'+button('Voir mes invitations','inbox')+button('Tableau des qualifications','bracket')+'</div>',
+ invitation:()=>title('Invitation du partenaire')+(i?card('<h2>'+esc(i.pseudo)+' pour '+esc(state.account)+'</h2><p>'+rounds[state.inviteRound]+' · '+esc(t.rules[state.inviteRound].title)+' · '+i.status+'</p><p>Les points du public soutiennent le côté représenté. Le partage des cadeaux relève des conditions de Charles Angel.</p>')+(i.status==='envoyée'?(state.asPartner?'<form data-form="accept"><label>Code de démonstration · '+demoCode+'<input inputmode="numeric" maxlength="6" required></label><div class="row"><button class="primary">Confirmer et accepter</button>'+button('Refuser','decline')+'</div></form>':button('Ouvrir comme '+i.pseudo,'switch-partner',true)):button('Revenir au compte créateur','enroll',true)):button('Retour','inbox')),
+ bracket:()=>title('Tableau des qualifications')+rounds.map((x,n)=>{const result=state.results[n];return card('<h2>'+x+'</h2><p>'+(result?'Gagnant · '+esc(sides()[result.winner]):n===state.round?'Tour en cours':n<state.round?'Tour précédent':'À déterminer')+'</p>'+(result?button('Voir le résultat','result'+n):n===state.round&&!state.eliminated?button('Salle d’attente','waiting',true):''));}).join(''),
+ waiting:()=>title('Salle d’attente')+card('<h2>'+rounds[state.round]+' · '+esc(r.title)+'</h2><p>'+esc(r.criteria)+' · '+r.seconds+' s</p><p>'+esc(state.account)+(partner()?' · '+esc(partner()):'')+' face à @RicoTV</p>')+(!state.enrolled?button('Confirmer mon inscription','enroll',true):r.role!==participation[0]&&!partner()?'<p>Ce tour exige un partenaire confirmé.</p>'+button('Inviter un partenaire','enroll',true):button('Entrer dans le match simulé','enter',true)),
+ match:()=>title(r.title)+'<p>Direct simulé · <strong id="timer">'+time()+'</strong></p><div class="scores">'+sides().map((side,n)=>card('<strong>'+esc(side)+'</strong>'+(!n&&partner()?'<p><small>'+esc((r.role===participation[1]?'En duo avec ':'Épreuve réalisée par ')+partner())+'</small></p>':'')+'<div class="number">'+score(m.scores[n])+'</div><small>Points du public</small>')).join('')+'</div><div class="row">'+button(m.running?'Pause':m.started?'Reprendre':'Démarrer','clock',true)+button('Terminer et noter','judge')+'</div><h2 style="margin-top:20px">Soutenir un côté</h2><div class="row">'+sides().map((s,n)=>button(s,'side'+n,n===m.target)).join('')+'</div><p><small>'+(m.scores[m.target].taps||0)+'/50 tapotages comptés</small></p><div class="row">'+[[(m.scores[m.target].like?'Retirer le like':'Like +1'),'like'],['Tapoter','tap'],['Commenter','comment'],['Simuler un partage +3','share'],['Cadeau simulé +5','gift']].map(([label,a])=>button(label,a)).join('')+'</div>'+(m.showComment?'<form data-form="comment"><label>Commentaire<input maxlength="180" required></label><button>Envoyer</button></form>':'')+(m.scores[m.target].comment?'<p>'+esc(m.scores[m.target].comment)+'</p>':''),
+ judge:()=>title('Valider le résultat')+'<p>'+esc(r.criteria)+'</p><form data-form="judge">'+sides().map(s=>'<label>'+esc(s)+' · note sur 100<input type="number" min="0" max="100" required></label>').join('')+'<label>Départage en cas d’égalité<select>'+opt(['Choisir si nécessaire',...sides()],'Choisir si nécessaire')+'</select></label><button class="primary">Valider le résultat</button></form>',
+ result:()=>{const n=state.resultRound,v=state.results[n];return title(sides()[v.winner]+(n===3?' remporte la finale':' se qualifie'))+card('<h2>Notes de l’épreuve</h2><p>'+v.grades.join(' à ')+'</p><h2>Score du public</h2><p>'+v.points.join(' à ')+'</p><small>'+(v.points[0]===v.points[1]?'Égalité du public':'Favori du public · '+esc(sides()[v.points[0]>v.points[1]?0:1]))+'</small>'+(v.partner?'<p>'+esc(v.role===participation[1]?'En duo avec ':'Épreuve réalisée par ')+esc(v.partner)+'</p>':''))+button('Voir le tableau des qualifications','bracket',true);}
+ };
+ screen.innerHTML=pages[state.page]()+'<p id="notice" role="status"></p>';
+ nav.innerHTML=[['home','⌂','Accueil'],['explore','⌕','Explorer'],['create','＋','Créer'],['inbox','✉','Réception'],['profile','◉','Profil']].map(([key,icon,label])=>'<button data-action="tab-'+key+'"'+(key===state.tab?' aria-current="page"':'')+'><span aria-hidden="true">'+icon+'</span>'+label+'</button>').join('');
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
+ if(a.startsWith('tab-'))return go(a.slice(4),a.slice(4));
+ if(/^feed[01]$/.test(a)){state.feed=a==='feed0'?'Pour toi':'Abonnements';return render();}
+ if(a==='favorite'){state.favorite=!state.favorite;return render();}
+ if(/^public[01]$/.test(a)){state.publicProfile=a==='public0'?'@MayaTV':'@StudioNoa';return go('public');}
+ if(/^media[0-2]$/.test(a)){state.media=['Vidéo','Photo','En direct'][Number(a.slice(-1))];return go('media');}
+ if(['posts','favorites'].includes(a)){state.showFavorites=a==='favorites';return render();}
+ if(a==='publish'){Object.assign(state,{tournament:state.draft,round:0,invitations:{},results:{},enrolled:false,match:null,eliminated:false});return go('tournament','explore');}
+ if(a==='enroll-confirm'){state.enrolled=true;return render();}
+ if(/^invite[0-3]$/.test(a)){state.inviteRound=Number(a.slice(-1));state.asPartner=false;return go('invitation','inbox');}
+ if(a==='switch-partner'){state.asPartner=true;return render();}
+ if(a==='decline'){invite().status='refusée';state.asPartner=false;return render();}
+ if(a==='enter'){state.match??={seconds:rule().seconds,scores:[{},{}],target:0};return go('match','explore');}
+ if(/^result[0-3]$/.test(a)){state.resultRound=Number(a.slice(-1));return go('result','explore');}
+ const m=state.match;
+ if(a==='clock'){if(!m.seconds)return notice('Temps écoulé. Tu peux valider les notes.');m.started=true;m.running=!m.running;return render();}
+ if(a==='judge'){if(!m.started)return notice('Démarre le match avant de le noter.');m.running=false;return go('judge');}
+ if(/^side[01]$/.test(a)){m.target=Number(a.slice(-1));m.showComment=false;return render();}
+ if(['like','tap','comment','share','gift'].includes(a)){
+  if(!m.running)return notice('Démarre le chronomètre pour simuler les interactions.');
+  const s=m.scores[m.target];
+  if(a==='like')s.like=!s.like;
+  if(a==='tap')s.taps=Math.min(50,(s.taps||0)+1);
+  if(a==='comment')m.showComment=!m.showComment;
+  if(a==='share')s.share=true;
+  if(a==='gift')s.gifts=Math.min(10,(s.gifts||0)+5);
+  return render();
+ }
+ go(a,['explore','inbox'].includes(a)?a:state.tab);
+});
+document.addEventListener('change',e=>{if(e.target.id==='mode')document.querySelector('#rules').innerHTML=fields(e.target.value);});
+document.addEventListener('input',e=>{if(e.target.id==='search'){const q=e.target.value.toLowerCase().replace(/^@/,'');document.querySelector('#profiles').innerHTML=['@MayaTV','@StudioNoa'].map((n,i)=>n.toLowerCase().slice(1).includes(q)?button(n,'public'+i):'').join(' ')||'Aucun profil trouvé.';}});
+document.addEventListener('submit',e=>{
+ e.preventDefault();
+ const f=e.target, values=[...f.querySelectorAll('input,select,textarea')].map(x=>x.value);
+ switch(f.dataset.form){
+ case 'phone':return go('sms');
+ case 'sms':return values[0]===demoCode?go('pseudo'):notice('Code incorrect.');
+ case 'pseudo':state.account='@'+values[0].replace(/^@/,'');return go('home','home');
+ case 'bio':state.bio=values[0];return go('profile','profile');
+ case 'media':state.publication=values[0];return go('profile','profile');
+ case 'tournament':{
+  const [name,mode,...v]=values;
+  state.draft={name,mode,rules:rounds.map((_,n)=>{const j=mode===modes[0]?0:4*n;return{title:v[j],criteria:v[j+1],seconds:Number(v[j+2]),role:v[j+3]};})};
+  return go('review');
+ }
+ case 'invite':{
+  const n=rounds.indexOf(values[0]),pseudo='@'+values[1].replace(/^@/,'');
+  if(pseudo.toLowerCase()===state.account.toLowerCase())return notice('Choisis un autre compte.');
+  if(state.results[n]||n<state.round)return notice('Choisis le tour en cours ou un tour à venir.');
+  state.invitations[n]={pseudo,status:'envoyée'};state.inviteRound=n;state.asPartner=false;return go('invitation','inbox');
+ }
+ case 'accept':{
+  if(!state.asPartner||invite().status!=='envoyée'||values[0]!==demoCode)return notice('Code incorrect.');
+  invite().status='acceptée';state.asPartner=false;return render();
+ }
+ case 'comment':{
+  if(!state.match.running)return notice('Le chronomètre est à l’arrêt.');
+  if(!values[0].trim())return notice('Écris un commentaire.');
+  state.match.scores[state.match.target].comment=values[0].trim();state.match.showComment=false;return render();
+ }
+ case 'judge':{
+  const grades=values.slice(0,2).map(Number);
+  if(grades[0]===grades[1]&&!sides().includes(values[2]))return notice('Choisis le gagnant du départage.');
+  const winner=grades[0]===grades[1]?sides().indexOf(values[2]):Number(grades[1]>grades[0]);
+  state.resultRound=state.round;
+  state.results[state.round]={grades,winner,points:state.match.scores.map(score),partner:partner(),role:rule().role};
+  if(winner===0&&state.round<3)state.round++;
+  else state.eliminated=true;
+  state.match=null;return go('result','explore');
+ }
+ }
+});
+setInterval(()=>{const m=state.match;if(!m?.running)return;m.seconds--;if(!m.seconds)m.running=false;const timer=document.querySelector('#timer');if(timer){if(!m.seconds)render();else timer.textContent=time();}},1000);
+render();
+</script></html>
