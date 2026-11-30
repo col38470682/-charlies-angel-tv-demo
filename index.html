@@ -46,7 +46,7 @@ const boostPoints=(live,region)=>canPromote(live,region)&&live.boost?Math.floor(
 
 function liveSetup(){
  const draft=state.liveDraft??{type:'Danse',style:'Dancehall',targets:[],animations:true,boost:true,decision:'clear'};
- return title('Préparer un live')+
+ return title('Préparer un live')+button('Préparer un live privé sur invitation','private-live')+
  (state.accountRegion?'<p><small>Région du compte · '+regions[state.accountRegion]+'</small></p>':'')+
  '<p>Le contexte de la performance est évalué selon les mêmes critères pour tous les styles. La région du compte peut orienter la langue de revue.</p>'+
  '<form data-form="live-setup"><label>Titre<input name="title" required maxlength="80" value="'+esc(draft.title)+'"></label>'+
@@ -122,11 +122,36 @@ const callReports=[];
 const callReasons=['Contenu sexuel non sollicité','Harcèlement ou menace','Autre motif'];
 const callIdentity=pseudo=>pseudo.toLowerCase();
 const canInviteToCall=pseudo=>callIdentity(pseudo)!==callIdentity(state.account)&&!blockedCallUsers.has(callIdentity(pseudo));
-const callMembers=()=>state.privateCall.invitees.filter(pseudo=>state.privateCall.accepted.has(pseudo)&&canInviteToCall(pseudo));
+const callMembers=()=>state.privateCall.invitees.filter(pseudo=>state.privateCall.connected.has(pseudo)&&canInviteToCall(pseudo));
+function redeemInvite(session,sessionId,account,code){
+ const invitation=session?.invitations.get(account);
+ if(!invitation||session.id!==sessionId||invitation.used||invitation.revoked||invitation.code!==code.trim().toLowerCase())return false;
+ invitation.used=true;
+ session.connected.add(account);
+ return true;
+}
+function inviteCode(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),byte=>byte.toString(16).padStart(2,'0')).join('');}
+function inviteControls(call,pseudo){
+ const invitation=call.invitations.get(pseudo);
+ if(invitation.revoked)return '<p>Accès révoqué</p>';
+ if(invitation.used)return '<p>Code validé</p>'+(!call.connected.has(pseudo)?button('Reconnecter le compte invité','call-reconnect-'+pseudo):'')+button('Révoquer l’accès','call-revoke-'+pseudo);
+ return '<p>Invitation en attente</p><div class="row">'+button('Simuler la réception du code','call-code-'+pseudo)+button('Révoquer l’invitation','call-revoke-'+pseudo)+'</div>';
+}
+function privateCallCode(){
+ const {owner,sessionId}=state.codeView;
+ const call=state.privateCall;
+ const invitation=call.invitations.get(owner);
+ return title('Code d’accès personnel')+'<p>Boîte de réception simulée de '+esc(owner)+' · '+(call.kind==='live'?'Live privé':'Appel vidéo')+'</p>'+
+ card('<p>Code reçu · <strong>'+invitation.code+'</strong></p>')+
+ '<form data-form="call-code"><label>Compte connecté (simulation)<select name="account">'+opt([...new Set([owner,state.account,...callContacts])],owner)+'</select></label>'+
+ '<label>Code d’accès<input name="code" autocomplete="off" autocapitalize="none" maxlength="16" required></label>'+
+ '<input type="hidden" value="'+sessionId+'"><div class="row"><button class="primary">Valider le code</button>'+button('Retour','call-open')+'</div></form>';
+}
 
 function privateCallSetup(){
+ const isLive=state.privateKind==='live';
  const contacts=callContacts.filter(pseudo=>callIdentity(pseudo)!==callIdentity(state.account));
- return title('Appels vidéo privés')+'<p>Les appels sont accessibles sur invitation. Sélectionne une personne pour un appel privé ou plusieurs pour un appel de groupe.</p>'+
+ return title(isLive?'Préparer un live privé':'Appels vidéo privés')+'<p>Chaque compte invité reçoit un code personnel valable pour cette session.</p>'+
  '<form data-form="private-call"><fieldset><legend>Comptes à inviter</legend>'+
  contacts.map(pseudo=>canInviteToCall(pseudo)?checkbox('invitee',pseudo,false,pseudo):'<p>'+esc(pseudo)+' · compte bloqué</p>').join('')+
  '</fieldset><button class="primary">Envoyer les invitations simulées</button></form>'+
@@ -137,18 +162,18 @@ function callLobby(){
  const call=state.privateCall;
  return title('Salle d’attente privée')+'<p>Seuls les comptes invités ayant accepté pourront rejoindre cet appel simulé.</p>'+
  call.invitees.map(pseudo=>card('<h2>'+esc(pseudo)+'</h2>'+
- (call.accepted.has(pseudo)?'<p>Invitation acceptée</p>':button('Simuler l’acceptation','call-accept-'+pseudo)))).join('')+
- '<div class="row">'+(callMembers().length?button('Rejoindre l’appel simulé','call-join',true):'')+
+ inviteControls(call,pseudo))).join('')+
+ '<div class="row">'+(call.kind==='live'||callMembers().length?button(call.kind==='live'?'Démarrer le live privé simulé':'Rejoindre l’appel simulé','call-join',true):'')+
  button('Annuler les invitations','call-leave')+'</div>';
 }
 
 function privateCallRoom(){
- return title(state.privateCall.invitees.length>1?'Appel de groupe simulé':'Appel privé simulé')+
+ return title(state.privateCall.kind==='live'?'Live privé simulé':state.privateCall.invitees.length>1?'Appel de groupe simulé':'Appel privé simulé')+
  button('Quitter immédiatement','call-leave',true)+
  '<h2 style="margin-top:20px">Participants</h2>'+callMembers().map(pseudo=>card('<h2>'+esc(pseudo)+'</h2>'+
- '<div class="row">'+button('Bloquer','call-block-'+pseudo)+button('Signaler','call-report-'+pseudo)+'</div>')).join('')+
- state.privateCall.invitees.filter(pseudo=>!state.privateCall.accepted.has(pseudo)).map(pseudo=>
-  card('<h2>'+esc(pseudo)+'</h2><p>Invitation en attente</p>'+button('Simuler l’acceptation','call-accept-'+pseudo))).join('');
+ '<div class="row">'+button('Bloquer','call-block-'+pseudo)+button('Signaler','call-report-'+pseudo)+button('Simuler une déconnexion','call-drop-'+pseudo)+button('Révoquer l’accès','call-revoke-'+pseudo)+'</div>')).join('')+
+ state.privateCall.invitees.filter(pseudo=>!state.privateCall.connected.has(pseudo)).map(pseudo=>
+  card('<h2>'+esc(pseudo)+'</h2>'+inviteControls(state.privateCall,pseudo))).join('');
 }
 
 function privateCallReport(){
@@ -174,6 +199,7 @@ function render(){
  inbox:()=>title('Boîte de réception')+'<div class="row">'+button('Messages','messages')+button('Alertes','alerts')+button('Demandes','inbox',true)+'</div>'+card('<h2>Invitations de tournoi</h2>'+Object.entries(state.invitations).map(([n,x])=>'<p>'+esc(x.pseudo)+' · '+rounds[n]+' · '+x.status+'</p>'+button('Voir l’invitation','invite'+n)).join('')+(!Object.keys(state.invitations).length?'<p>Aucune invitation.</p>':'')),
  messages:()=>title('Messages')+card('Aucun message dans la démonstration.')+button('Appels vidéo privés','call-open',true)+button('Retour','inbox'),
  privateCallSetup,
+ privateCallCode,
  callLobby,
  privateCallRoom,
  privateCallReport,
@@ -206,35 +232,49 @@ document.addEventListener('click',e=>{
  if(/^feed[01]$/.test(a)){state.feed=a==='feed0'?'Pour toi':'Abonnements';return render();}
  if(a==='favorite'){state.favorite=!state.favorite;return render();}
  if(/^public[01]$/.test(a)){state.publicProfile=a==='public0'?'@MayaTV':'@StudioNoa';return go('public');}
- if(a==='call-open')return go(state.privateCall?(state.privateCall.joined?'privateCallRoom':'callLobby'):'privateCallSetup','inbox');
+ if(a==='private-live'||a==='call-open'){
+  const call=state.privateCall;
+  if(!call&&state.page!=='privateCallCode')state.privateKind=a==='private-live'?'live':'call';
+  return go(call?(call.joined?'privateCallRoom':'callLobby'):'privateCallSetup',a==='private-live'?'create':state.page==='messages'?'inbox':state.tab);
+ }
  if(a==='call-leave'){
   state.privateCall=null;
+  state.codeView=null;
   state.callReportTarget=null;
-  go('privateCallSetup','inbox');
-  return notice('Session fermée. Les invitations ont expiré.');
+  go('privateCallSetup');
+  return notice('Session fermée. Les codes et les accès ont expiré.');
  }
- if(a.startsWith('call-accept-')){
-  const pseudo=a.slice('call-accept-'.length),call=state.privateCall;
-  if(!call?.invitees.includes(pseudo)||!canInviteToCall(pseudo))return;
-  call.accepted.add(pseudo);
+ const inviteAction=/^call-(code|drop|reconnect|revoke)-(.+)$/.exec(a);
+ if(inviteAction){
+  const [,action,pseudo]=inviteAction,call=state.privateCall;
+  const invitation=call?.invitations.get(pseudo);
+  if(!invitation||invitation.revoked||!canInviteToCall(pseudo))return;
+  if(action==='code'){
+   if(invitation.used)return;
+   state.codeView={owner:pseudo,sessionId:call.id};
+   return go('privateCallCode');
+  }
+  if(action==='revoke'){invitation.revoked=true;call.connected.delete(pseudo);}
+  if(action==='drop')call.connected.delete(pseudo);
+  if(action==='reconnect'&&invitation.used)call.connected.add(pseudo);
   return render();
  }
  if(a==='call-join'){
-  if(!state.privateCall||!callMembers().length)return;
+  if(!state.privateCall||(state.privateCall.kind!=='live'&&!callMembers().length))return;
   state.privateCall.joined=true;
-  return go('privateCallRoom','inbox');
+  return go('privateCallRoom');
  }
  if(a.startsWith('call-block-')||a.startsWith('call-report-')){
   const pseudo=a.slice(a.startsWith('call-block-')?'call-block-'.length:'call-report-'.length);
   if(!state.privateCall?.joined||!callMembers().includes(pseudo))return;
   if(a.startsWith('call-report-')){
    state.callReportTarget=pseudo;
-   return go('privateCallReport','inbox');
+   return go('privateCallReport');
   }
   blockedCallUsers.add(callIdentity(pseudo));
   if(!callMembers().length){
    state.privateCall=null;
-   go('privateCallSetup','inbox');
+   go('privateCallSetup');
   }else render();
   return notice(pseudo+' a été bloqué et retiré de ton appel.');
  }
@@ -298,15 +338,22 @@ document.addEventListener('submit',e=>{
   const selected=new FormData(f).getAll('invitee');
   const invitees=callContacts.filter(pseudo=>selected.includes(pseudo)&&canInviteToCall(pseudo));
   if(!invitees.length)return notice('Sélectionne au moins un compte à inviter.');
-  state.privateCall={invitees,accepted:new Set(),joined:false};
-  return go('callLobby','inbox');
+  state.privateCall={id:inviteCode(),kind:state.privateKind,invitees,joined:false,connected:new Set(),
+   invitations:new Map(invitees.map(pseudo=>[pseudo,{code:inviteCode(),used:false,revoked:false}]))};
+  return go('callLobby');
+ }
+ case 'call-code':{
+  const [account,code,sessionId]=values;
+  if(!canInviteToCall(account)||!redeemInvite(state.privateCall,sessionId,account,code))return notice('Code invalide, déjà utilisé ou expiré pour ce compte et cette session.');
+  state.codeView=null;
+  return go(state.privateCall.joined?'privateCallRoom':'callLobby');
  }
  case 'call-report':{
   const pseudo=state.callReportTarget;
   if(!state.privateCall?.joined||!callMembers().includes(pseudo)||!callReasons.includes(values[0]))return;
   callReports.push({reporter:state.account,participant:pseudo,reason:values[0],details:values[1].trim()});
   state.callReportTarget=null;
-  go('privateCallRoom','inbox');
+  go('privateCallRoom');
   return notice('Signalement enregistré pour revue dans la maquette.');
  }
  case 'live-setup':{
