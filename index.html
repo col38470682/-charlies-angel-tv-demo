@@ -116,6 +116,50 @@ function tapLive(){
  document.querySelector('#regional-recommendation').textContent='Dans les recommandations · '+boostPoints(live,region)+' point(s) de visibilité';
 }
 
+const callContacts=['@MayaTV','@StudioNoa','@RicoTV'];
+const blockedCallUsers=new Set();
+const callReports=[];
+const callReasons=['Contenu sexuel non sollicité','Harcèlement ou menace','Autre motif'];
+const callIdentity=pseudo=>pseudo.toLowerCase();
+const canInviteToCall=pseudo=>callIdentity(pseudo)!==callIdentity(state.account)&&!blockedCallUsers.has(callIdentity(pseudo));
+const callMembers=()=>state.privateCall.invitees.filter(pseudo=>state.privateCall.accepted.has(pseudo)&&canInviteToCall(pseudo));
+
+function privateCallSetup(){
+ const contacts=callContacts.filter(pseudo=>callIdentity(pseudo)!==callIdentity(state.account));
+ return title('Appels vidéo privés')+'<p>Les appels sont accessibles sur invitation. Sélectionne une personne pour un appel privé ou plusieurs pour un appel de groupe.</p>'+
+ '<form data-form="private-call"><fieldset><legend>Comptes à inviter</legend>'+
+ contacts.map(pseudo=>canInviteToCall(pseudo)?checkbox('invitee',pseudo,false,pseudo):'<p>'+esc(pseudo)+' · compte bloqué</p>').join('')+
+ '</fieldset><button class="primary">Envoyer les invitations simulées</button></form>'+
+ (callReports.length?'<p><small>Signalements de cette session transmis à la file de revue simulée · '+callReports.length+'</small></p>':'');
+}
+
+function callLobby(){
+ const call=state.privateCall;
+ return title('Salle d’attente privée')+'<p>Seuls les comptes invités ayant accepté pourront rejoindre cet appel simulé.</p>'+
+ call.invitees.map(pseudo=>card('<h2>'+esc(pseudo)+'</h2>'+
+ (call.accepted.has(pseudo)?'<p>Invitation acceptée</p>':button('Simuler l’acceptation','call-accept-'+pseudo)))).join('')+
+ '<div class="row">'+(callMembers().length?button('Rejoindre l’appel simulé','call-join',true):'')+
+ button('Annuler les invitations','call-leave')+'</div>';
+}
+
+function privateCallRoom(){
+ return title(state.privateCall.invitees.length>1?'Appel de groupe simulé':'Appel privé simulé')+
+ button('Quitter immédiatement','call-leave',true)+
+ '<h2 style="margin-top:20px">Participants</h2>'+callMembers().map(pseudo=>card('<h2>'+esc(pseudo)+'</h2>'+
+ '<div class="row">'+button('Bloquer','call-block-'+pseudo)+button('Signaler','call-report-'+pseudo)+'</div>')).join('')+
+ state.privateCall.invitees.filter(pseudo=>!state.privateCall.accepted.has(pseudo)).map(pseudo=>
+  card('<h2>'+esc(pseudo)+'</h2><p>Invitation en attente</p>'+button('Simuler l’acceptation','call-accept-'+pseudo))).join('');
+}
+
+function privateCallReport(){
+ return title('Signaler un participant')+
+ '<p>'+esc(state.callReportTarget)+' · Le signalement est transmis à une file de revue simulée.</p>'+
+ '<form data-form="call-report"><label>Motif<select name="reason">'+opt(callReasons,callReasons[0])+'</select></label>'+
+ '<label>Précisions facultatives<textarea name="details" maxlength="500"></textarea></label>'+
+ '<div class="row"><button class="primary">Envoyer le signalement</button>'+button('Retour à l’appel','privateCallRoom')+
+ button('Quitter immédiatement','call-leave')+'</div></form>';
+}
+
 function render(){
  const t=state.tournament,r=rule(),i=invite(),m=state.match,eligible=rounds.filter((_,n)=>t.rules[n].role!==participation[0]);
  const pages={
@@ -128,7 +172,11 @@ function render(){
  regionalLive,
  media:()=>title(state.media)+'<form data-form="media"><label>Titre<input required></label>'+'<label>Média de test<input type="file" accept="'+(state.media==='Photo'?'image/*':'video/*')+'"></label>'+'<button class="primary">Simuler la publication</button></form>',
  inbox:()=>title('Boîte de réception')+'<div class="row">'+button('Messages','messages')+button('Alertes','alerts')+button('Demandes','inbox',true)+'</div>'+card('<h2>Invitations de tournoi</h2>'+Object.entries(state.invitations).map(([n,x])=>'<p>'+esc(x.pseudo)+' · '+rounds[n]+' · '+x.status+'</p>'+button('Voir l’invitation','invite'+n)).join('')+(!Object.keys(state.invitations).length?'<p>Aucune invitation.</p>':'')),
- messages:()=>title('Messages')+card('Aucun message dans la démonstration.')+button('Retour','inbox'),
+ messages:()=>title('Messages')+card('Aucun message dans la démonstration.')+button('Appels vidéo privés','call-open',true)+button('Retour','inbox'),
+ privateCallSetup,
+ callLobby,
+ privateCallRoom,
+ privateCallReport,
  alerts:()=>title('Alertes')+card(Object.keys(state.results).length?button('Voir les résultats','bracket'):'Aucune nouvelle alerte.')+button('Retour','inbox'),
  profile:()=>'<section class="card hero"><small>Mon profil</small>'+title(state.account)+'</section><p>'+esc(state.bio)+'</p><div class="row">'+button('Publications','posts')+button('Favoris','favorites')+button('Modifier le profil','edit')+button('Espace créateur','creator',true)+'</div>'+card(state.showFavorites?(state.favorite?'Montage créatif · @MayaTV':'Aucun favori.'):esc(state.publication||'Aucune nouvelle publication.')),
  edit:()=>title('Modifier le profil')+'<form data-form="bio"><label>Bio<textarea maxlength="150">'+esc(state.bio)+'</textarea></label><button class="primary">Enregistrer</button></form>',
@@ -158,6 +206,38 @@ document.addEventListener('click',e=>{
  if(/^feed[01]$/.test(a)){state.feed=a==='feed0'?'Pour toi':'Abonnements';return render();}
  if(a==='favorite'){state.favorite=!state.favorite;return render();}
  if(/^public[01]$/.test(a)){state.publicProfile=a==='public0'?'@MayaTV':'@StudioNoa';return go('public');}
+ if(a==='call-open')return go(state.privateCall?(state.privateCall.joined?'privateCallRoom':'callLobby'):'privateCallSetup','inbox');
+ if(a==='call-leave'){
+  state.privateCall=null;
+  state.callReportTarget=null;
+  go('privateCallSetup','inbox');
+  return notice('Session fermée. Les invitations ont expiré.');
+ }
+ if(a.startsWith('call-accept-')){
+  const pseudo=a.slice('call-accept-'.length),call=state.privateCall;
+  if(!call?.invitees.includes(pseudo)||!canInviteToCall(pseudo))return;
+  call.accepted.add(pseudo);
+  return render();
+ }
+ if(a==='call-join'){
+  if(!state.privateCall||!callMembers().length)return;
+  state.privateCall.joined=true;
+  return go('privateCallRoom','inbox');
+ }
+ if(a.startsWith('call-block-')||a.startsWith('call-report-')){
+  const pseudo=a.slice(a.startsWith('call-block-')?'call-block-'.length:'call-report-'.length);
+  if(!state.privateCall?.joined||!callMembers().includes(pseudo))return;
+  if(a.startsWith('call-report-')){
+   state.callReportTarget=pseudo;
+   return go('privateCallReport','inbox');
+  }
+  blockedCallUsers.add(callIdentity(pseudo));
+  if(!callMembers().length){
+   state.privateCall=null;
+   go('privateCallSetup','inbox');
+  }else render();
+  return notice(pseudo+' a été bloqué et retiré de ton appel.');
+ }
  if(a==='media2')return go(state.regionalLive?.active?'regionalLive':'liveSetup','create');
  if(a==='live-start'){
   if(state.liveDraft.decision==='restricted'||state.regionalLive?.active)return;
@@ -211,8 +291,24 @@ document.addEventListener('submit',e=>{
  switch(f.dataset.form){
  case 'phone':return go('sms');
  case 'sms':return values[0]===demoCode?go('pseudo'):notice('Code incorrect.');
- case 'pseudo':state.accountRegion=values[1];state.account='@'+values[0].replace(/^@/,'');return go('home','home');
+ case 'pseudo':state.privateCall=null;state.callReportTarget=null;blockedCallUsers.clear();state.accountRegion=values[1];state.account='@'+values[0].replace(/^@/,'');return go('home','home');
  case 'bio':state.bio=values[0];return go('profile','profile');
+ case 'private-call':{
+  if(state.privateCall)return;
+  const selected=new FormData(f).getAll('invitee');
+  const invitees=callContacts.filter(pseudo=>selected.includes(pseudo)&&canInviteToCall(pseudo));
+  if(!invitees.length)return notice('Sélectionne au moins un compte à inviter.');
+  state.privateCall={invitees,accepted:new Set(),joined:false};
+  return go('callLobby','inbox');
+ }
+ case 'call-report':{
+  const pseudo=state.callReportTarget;
+  if(!state.privateCall?.joined||!callMembers().includes(pseudo)||!callReasons.includes(values[0]))return;
+  callReports.push({reporter:state.account,participant:pseudo,reason:values[0],details:values[1].trim()});
+  state.callReportTarget=null;
+  go('privateCallRoom','inbox');
+  return notice('Signalement enregistré pour revue dans la maquette.');
+ }
  case 'live-setup':{
   const data=new FormData(f);
   const title=data.get('title').trim(),type=data.get('type'),style=data.get('style'),customStyle=data.get('customStyle').trim();
