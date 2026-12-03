@@ -1,4 +1,4 @@
-# Chalice Angel TV — Protocoles de configuration serveur
+# Charlie’s Angel TV — Protocoles de configuration serveur
 
 Ce dossier traduit le [règlement consolidé](reglement-consolide-chalice-angel-tv.md) et les décisions suivantes en lots serveur. Les noms de données ci-dessous désignent des responsabilités à rattacher au schéma existant. La présence d’une entrée dans ce dossier ne confirme ni son déploiement ni son activation.
 
@@ -56,7 +56,7 @@ Ce dossier traduit le [règlement consolidé](reglement-consolide-chalice-angel-
 
 Garder distincts le portefeuille de cadeaux, le fonds de rémunération plafonné, les revenus en attente et les versements. Calculer les engagements admissibles côté serveur et exclure les consultations de contexte. Pour un post de reprise dont l’infraction est confirmée, annuler ses gains en attente. Si le post a été payé, créer un ajustement plafonné au montant effectivement payé pour ce post. Appliquer l’ajustement aux commissions disponibles, garder le solde éventuel et éviter la double déduction. Un recours accepté produit une écriture inverse liée à la décision. Le titulaire reçoit le post, le motif, les statistiques affectées et le détail du montant.
 
-Tester les paiements et retraits en simulation ou environnement de test. Vérifier rejouabilité, rapprochement des écritures, fonds nul, ajustement partiel et annulation en recours. Les seuils, moyens de paiement par zone et modalités de retenue restent à valider avant activation en argent réel.
+Tester les paiements et retraits en simulation ou environnement de test. Vérifier que les opérations peuvent être relancées sans doublon, puis tester le rapprochement des écritures, le fonds nul, l’ajustement partiel et l’annulation après un recours. Les seuils, moyens de paiement par zone et modalités de retenue restent à valider avant activation en argent réel.
 
 ## Ordre de configuration
 
