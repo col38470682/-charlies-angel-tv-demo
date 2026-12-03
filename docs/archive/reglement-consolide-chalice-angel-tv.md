@@ -1,4 +1,4 @@
-# Chalice Angel TV — Règlement consolidé et archive serveur
+# Charlie’s Angel TV — Règlement consolidé et archive serveur
 
 Version 1.0 · 2 décembre 2026
 
