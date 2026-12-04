@@ -2,6 +2,7 @@
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Charlie’s Angel TV</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111015;color:#faf4ea;font:16px system-ui}main,header,nav{max-width:560px;margin:auto}header{padding:18px 20px;color:#f4ce80;border-bottom:1px solid #423843;display:flex;justify-content:space-between;gap:10px}main{padding:20px 20px 100px}h1{font-size:32px;line-height:1.1;margin:8px 0 20px}h2{font-size:20px;margin:0 0 8px}p{line-height:1.5}small{color:#ccc2d2}.card,fieldset{border:1px solid #4c4150;border-radius:16px;background:#26222d;padding:16px;margin:12px 0}.hero{padding-top:67px;background:radial-gradient(ellipse at top right,#775436,transparent 70%),#252034}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scores .card{overflow-wrap:anywhere}.number{font-size:30px;color:#f4ce80;font-weight:bold}button,input,select,textarea{font:inherit;min-height:44px;border-radius:10px;border:1px solid #675767;padding:8px 12px;background:#322a3a;color:#fff}button{cursor:pointer}button.primary{background:#f4ce80;color:#241b14;font-weight:700}label{display:grid;gap:6px;margin:10px 0}input,select,textarea{width:100%}nav{position:fixed;bottom:0;left:0;right:0;background:#25212b;border-top:1px solid #4c4150;display:grid;grid-template-columns:repeat(5,1fr);padding:5px 4px max(5px,env(safe-area-inset-bottom))}nav button{font-size:11px;border:0;padding:4px;background:transparent}nav span{display:block;font-size:19px}nav [aria-current]{color:#f4ce80}#notice{color:#f4ce80}
+.check{display:flex;align-items:center;gap:10px}.check input{width:20px;min-height:20px;accent-color:#f4ce80}.region-list{list-style:none;padding:0}.region-list li{padding:9px 0;border-bottom:1px solid #4c4150}.heart{display:inline-block;color:#ff8eae;margin-left:10px;animation:heart .55s ease-out both}@keyframes heart{from{transform:scale(.7)}50%{transform:translateY(-8px) scale(1.5)}to{transform:translateY(-16px);opacity:0}}@media(prefers-reduced-motion:reduce){.heart{animation:none}}
 </style>
 <header><strong>Charlie’s Angel TV</strong><small>Maquette interactive</small></header><main id="screen"></main><nav id="nav" aria-label="Navigation principale"></nav>
 <script>
@@ -27,16 +28,212 @@ const notice=message=>document.querySelector('#notice').textContent=message;
 function go(page,tab=state.tab){state.page=page;state.tab=tab;render();scrollTo(0,0);}
 function rules(t){return t.rules.map((r,i)=>card('<h2>'+rounds[i]+'</h2><p>'+esc(r.title)+' · '+r.seconds+' s</p><small>'+esc(r.criteria)+' · '+esc(r.role)+'</small>')).join('');}
 function fields(mode){return (mode===modes[0]?['Tous les tours']:rounds).map((r,i)=>'<fieldset><legend>'+r+'</legend><label>Épreuve<input required value="'+challenges[i]+'"></label><label>Critères<input required value="Créativité et respect des consignes"></label><label>Durée en secondes<input type="number" min="10" max="3600" value="120" required></label><label>Participation<select>'+opt(participation,participation[i===1?2:0])+'</select></label></fieldset>').join('');}
+const regions={HT:'Haïti',JM:'Jamaïque',CA:'Canada',US:'États-Unis',DO:'République dominicaine'};
+const liveTypes=['Danse','Sport','Musique','Discussion'];
+const danceStyles=['Dancehall','Ballet','Danse sur afrobeats','Autre'];
+const moderation={
+ clear:'Performance admissible',
+ review:'Contexte à vérifier · promotion suspendue',
+ restricted:'Infraction confirmée dans la simulation · diffusion suspendue'
+};
+const regionOptions=selected=>Object.entries(regions).map(([code,label])=>
+ '<option value="'+code+'"'+(selected===code?' selected':'')+'>'+label+'</option>').join('');
+const checked=value=>value?' checked':'';
+const checkbox=(name,label,value,code)=>'<label class="check"><input type="checkbox" name="'+name+'"'+(code?' value="'+code+'"':'')+checked(value)+'>'+label+'</label>';
+const isAvailable=(live,region)=>live.decision!=='restricted'&&live.excludedRegion!==region;
+const canPromote=(live,region)=>live.active&&live.decision==='clear'&&isAvailable(live,region)&&live.targets.includes(region);
+const boostPoints=(live,region)=>canPromote(live,region)&&live.boost?Math.floor((live.taps[region]||0)/10):0;
+
+const liveAudiences=['Tout public','18 ans et plus'];
+const liveTopics=['Autre','Santé sexuelle et prévention','Intimité et relations','Éducation sexuelle approfondie'];
+const liveFormats=['Discussion libre','Débat','Formation','Questions-réponses'];
+const allowsAge=(live,adultVerified)=>live.audience!==liveAudiences[1]||adultVerified===true;
+const demoAdultAccounts=new Set(['@mayatv','@studionoa']);
+const demoAdult=pseudo=>demoAdultAccounts.has(pseudo.toLowerCase());
+const viewerAgeField=()=>'<label>Compte spectateur simulé<select id="viewer-age">'+
+ opt(['Âge non vérifié','Adulte vérifié'],state.viewerAdult?'Adulte vérifié':'Âge non vérifié')+'</select></label>';
+
+function audienceFields(draft={}){
+ return '<fieldset><legend>Public et sujet du live</legend>'+
+ '<label>Public du live<select name="audience" required><option value="">Choisir le public</option>'+opt(liveAudiences,draft.audience)+'</select></label>'+
+ '<label>Sujet<select name="topic">'+opt(liveTopics,draft.topic)+'</select></label>'+
+ '<label>Format<select name="format">'+opt(liveFormats,draft.format)+'</select></label>'+
+ '<p><small>L’éducation sexuelle approfondie exige un public adulte. L’accès 18+ est simulé dans cette maquette.</small></p></fieldset>';
+}
+
+function readLiveAudience(data){
+ const audience=data.get('audience'),topic=data.get('topic'),format=data.get('format');
+ if(!liveAudiences.includes(audience)||!liveTopics.includes(topic)||!liveFormats.includes(format))return null;
+ if(topic===liveTopics[3]&&audience!==liveAudiences[1])return null;
+ return {audience,topic,format};
+}
+
+const liveLabels=live=>esc([live.audience,live.topic,live.format].filter(Boolean).join(' · '));
+
+function liveSetup(){
+ const draft=state.liveDraft??{type:'Danse',style:'Dancehall',targets:[],animations:true,boost:true,decision:'clear'};
+ return title('Préparer un live')+button('Préparer un live privé sur invitation','private-live')+
+ (state.accountRegion?'<p><small>Région du compte · '+regions[state.accountRegion]+'</small></p>':'')+
+ '<p>Le contexte de la performance est évalué selon les mêmes critères pour tous les styles. La région du compte peut orienter la langue de revue.</p>'+
+ '<form data-form="live-setup"><label>Titre<input name="title" required maxlength="80" value="'+esc(draft.title)+'"></label>'+
+ '<label>Type de live<select name="type">'+opt(liveTypes,draft.type)+'</select></label>'+
+ '<div id="dance-fields"'+(draft.type==='Danse'?'':' hidden')+'><label>Style<select name="style">'+opt(danceStyles,draft.style)+'</select></label>'+
+ '<label id="custom-style"'+(draft.style==='Autre'?'':' hidden')+'>Nom du style<input name="customStyle" maxlength="60" value="'+esc(draft.customStyle)+'"></label></div>'+
+ audienceFields(draft)+'<fieldset><legend>Régions à promouvoir</legend>'+Object.entries(regions).map(([code,label])=>checkbox('target',label,draft.targets.includes(code),code)).join('')+'</fieldset>'+
+ '<fieldset><legend>Tapotements</legend>'+checkbox('animations','Afficher des réactions à l’écran',draft.animations)+checkbox('boost','Compter les tapotements pour le classement régional',draft.boost)+'</fieldset>'+
+ '<fieldset><legend>Scénarios de démonstration</legend>'+
+ '<label>Décision de modération<select name="decision">'+Object.entries(moderation).map(([code,label])=>'<option value="'+code+'"'+(draft.decision===code?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+ '<label>Simuler une région indisponible<select name="excludedRegion"><option value="">Aucune</option>'+regionOptions(draft.excludedRegion)+'</select></label></fieldset>'+
+ '<button class="primary">Vérifier la diffusion</button></form>';
+}
+
+function regionStatus(live,region){
+ if(live.decision==='restricted')return 'Indisponible · diffusion suspendue';
+ if(!isAvailable(live,region))return 'Indisponible · restriction régionale simulée';
+ if(live.decision==='review')return 'Accessible · promotion en attente de revue';
+ return live.targets.includes(region)?'Admissible à la promotion':'Accessible sans promotion';
+}
+
+function liveSummary(live){
+ const context=live.type==='Danse'?' · '+(live.style==='Autre'?live.customStyle:live.style):'';
+ return card('<h2>'+esc(live.title)+'</h2><p>'+esc(live.type+context)+'</p><p>'+liveLabels(live)+'</p><p>'+moderation[live.decision]+'</p>'+
+ '<ul class="region-list">'+Object.entries(regions).map(([code,label])=>'<li><strong>'+label+'</strong><br><small>'+regionStatus(live,code)+'</small></li>').join('')+'</ul>');
+}
+
+function livePreview(){
+ const live=state.liveDraft;
+ return title('Aperçu de la diffusion')+liveSummary(live)+'<div class="row">'+button('Modifier','liveSetup')+
+ (live.decision==='restricted'?'':button('Démarrer le live simulé','live-start',true))+'</div>';
+}
+
+function regionalLive(){
+ const live=state.regionalLive,region=state.viewerRegion??live.targets[0]??'US';
+ const ageAllowed=allowsAge(live,state.viewerAdult);
+ const available=live.active&&isAvailable(live,region)&&ageAllowed;
+ return title('Live simulé')+liveSummary(live)+
+ (live.decision!=='clear'?card('<h2>Revue de modération</h2><p>'+(live.appeal?'Demande de révision enregistrée pour cette simulation.':'Une revue peut examiner la séquence, sa chorégraphie, le cadrage et son contexte.')+'</p>'+
+ (live.appeal?button('Simuler une décision favorable','live-clear'):button('Demander une révision','live-appeal'))):'')+
+ card('<h2>Vue du spectateur</h2><label>Région simulée<select id="viewer-region">'+regionOptions(region)+'</select></label>'+viewerAgeField()+
+ (!ageAllowed?'<p>Vérifie ton âge pour rejoindre ce live.</p>':'')+
+ '<p id="regional-recommendation">'+(ageAllowed&&canPromote(live,region)?'Dans les recommandations · '+boostPoints(live,region)+' point(s) de visibilité':(live.active?regionStatus(live,region):'Live terminé'))+'</p>'+
+ (available&&(live.animations||canPromote(live,region)&&live.boost)?button('Tapoter','live-tap')+'<span id="live-reaction" aria-hidden="true"></span>':'')+
+ (live.boost?'<p><small>Dans cette simulation, 10 tapotements validés donnent 1 point, avec un maximum de 50 par région pour le compte de test.</small></p>':''))+
+ (live.active?'<div class="row">'+button('Terminer le live','live-end')+(live.decision==='clear'?button('Simuler un signalement','live-flag'):'')+'</div>':button('Préparer un autre live','liveSetup'));
+}
+
+function regionalFeed(){
+ const live=state.regionalLive;
+ if(state.feed!=='Pour toi'||!live?.active)return '';
+ const region=state.viewerRegion??live.targets[0]??'US';
+ return card('<label>Région du public simulée<select id="viewer-region">'+regionOptions(region)+'</select></label>'+viewerAgeField()+
+  (allowsAge(live,state.viewerAdult)&&canPromote(live,region)?'<h2>'+esc(live.title)+'</h2><p>'+liveLabels(live)+'</p><p>Live recommandé · '+boostPoints(live,region)+' point(s) de visibilité</p>'+button('Voir le live simulé','regionalLive',true):'<p>Aucun live recommandé dans cette région.</p>'));
+}
+
+function tapLive(){
+ const live=state.regionalLive,region=state.viewerRegion??live.targets[0]??'US';
+ if(!live.active||!isAvailable(live,region)||!allowsAge(live,state.viewerAdult))return;
+ if(live.animations){
+  const reaction=document.querySelector('#live-reaction');
+  reaction.innerHTML='<span class="heart">♥</span>';
+ }
+ if(!live.boost||!canPromote(live,region))return;
+ const now=performance.now();
+ if(now-live.lastTap<150)return;
+ live.lastTap=now;
+ live.taps[region]=Math.min(50,(live.taps[region]||0)+1);
+ document.querySelector('#regional-recommendation').textContent='Dans les recommandations · '+boostPoints(live,region)+' point(s) de visibilité';
+}
+
+const callContacts=['@MayaTV','@StudioNoa','@RicoTV'];
+const blockedCallUsers=new Set();
+const callReports=[];
+const callReasons=['Contenu sexuel non sollicité','Harcèlement ou menace','Autre motif'];
+const callIdentity=pseudo=>pseudo.toLowerCase();
+const canInviteToCall=pseudo=>callIdentity(pseudo)!==callIdentity(state.account)&&!blockedCallUsers.has(callIdentity(pseudo));
+const callMembers=()=>state.privateCall.invitees.filter(pseudo=>state.privateCall.connected.has(pseudo)&&canInviteToCall(pseudo));
+function redeemInvite(session,sessionId,account,code){
+ const invitation=session?.invitations.get(account);
+ if(!invitation||!allowsAge(session,demoAdult(account))||session.id!==sessionId||invitation.used||invitation.revoked||invitation.code!==code.trim().toLowerCase())return false;
+ invitation.used=true;
+ session.connected.add(account);
+ return true;
+}
+function inviteCode(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),byte=>byte.toString(16).padStart(2,'0')).join('');}
+function inviteControls(call,pseudo){
+ const invitation=call.invitations.get(pseudo);
+ if(invitation.revoked)return '<p>Accès révoqué</p>';
+ if(!allowsAge(call,demoAdult(pseudo)))return '<p>Accès 18+ bloqué · âge du compte de test non vérifié</p>';
+ if(invitation.used)return '<p>Code validé</p>'+(!call.connected.has(pseudo)?button('Reconnecter le compte invité','call-reconnect-'+pseudo):'')+button('Révoquer l’accès','call-revoke-'+pseudo);
+ return '<p>Invitation en attente</p><div class="row">'+button('Simuler la réception du code','call-code-'+pseudo)+button('Révoquer l’invitation','call-revoke-'+pseudo)+'</div>';
+}
+function privateCallCode(){
+ const {owner,sessionId}=state.codeView;
+ const call=state.privateCall;
+ const invitation=call.invitations.get(owner);
+ return title('Code d’accès personnel')+'<p>Boîte de réception simulée de '+esc(owner)+' · '+(call.kind==='live'?'Live privé':'Appel vidéo')+'</p>'+
+ card('<p>Code reçu · <strong>'+invitation.code+'</strong></p>')+
+ '<form data-form="call-code"><label>Compte connecté (simulation)<select name="account">'+opt([...new Set([owner,state.account,...callContacts])],owner)+'</select></label>'+
+ '<label>Code d’accès<input name="code" autocomplete="off" autocapitalize="none" maxlength="16" required></label>'+
+ '<input type="hidden" value="'+sessionId+'"><div class="row"><button class="primary">Valider le code</button>'+button('Retour','call-open')+'</div></form>';
+}
+
+function privateCallSetup(){
+ const isLive=state.privateKind==='live';
+ const contacts=callContacts.filter(pseudo=>callIdentity(pseudo)!==callIdentity(state.account));
+ return title(isLive?'Préparer un live privé':'Appels vidéo privés')+'<p>Chaque compte invité reçoit un code personnel valable pour cette session.</p>'+
+ '<form data-form="private-call">'+(isLive?audienceFields():'')+'<fieldset><legend>Comptes à inviter</legend>'+
+ contacts.map(pseudo=>canInviteToCall(pseudo)?checkbox('invitee',pseudo,false,pseudo):'<p>'+esc(pseudo)+' · compte bloqué</p>').join('')+
+ '</fieldset><button class="primary">Envoyer les invitations simulées</button></form>'+
+ (callReports.length?'<p><small>Signalements de cette session transmis à la file de revue simulée · '+callReports.length+'</small></p>':'');
+}
+
+function callLobby(){
+ const call=state.privateCall;
+ return title('Salle d’attente privée')+'<p>Seuls les comptes invités ayant accepté pourront rejoindre cet appel simulé.</p>'+
+ (call.kind==='live'?'<p>'+liveLabels(call)+'</p>':'')+
+ call.invitees.map(pseudo=>card('<h2>'+esc(pseudo)+'</h2>'+
+ inviteControls(call,pseudo))).join('')+
+ '<div class="row">'+(call.kind==='live'||callMembers().length?button(call.kind==='live'?'Démarrer le live privé simulé':'Rejoindre l’appel simulé','call-join',true):'')+
+ button('Annuler les invitations','call-leave')+'</div>';
+}
+
+function privateCallRoom(){
+ return title(state.privateCall.kind==='live'?'Live privé simulé':state.privateCall.invitees.length>1?'Appel de groupe simulé':'Appel privé simulé')+
+ (state.privateCall.kind==='live'?'<p>'+liveLabels(state.privateCall)+'</p>':'')+
+ button('Quitter immédiatement','call-leave',true)+
+ '<h2 style="margin-top:20px">Participants</h2>'+callMembers().map(pseudo=>card('<h2>'+esc(pseudo)+'</h2>'+
+ '<div class="row">'+button('Bloquer','call-block-'+pseudo)+button('Signaler','call-report-'+pseudo)+button('Simuler une déconnexion','call-drop-'+pseudo)+button('Révoquer l’accès','call-revoke-'+pseudo)+'</div>')).join('')+
+ state.privateCall.invitees.filter(pseudo=>!state.privateCall.connected.has(pseudo)).map(pseudo=>
+  card('<h2>'+esc(pseudo)+'</h2>'+inviteControls(state.privateCall,pseudo))).join('');
+}
+
+function privateCallReport(){
+ return title('Signaler un participant')+
+ '<p>'+esc(state.callReportTarget)+' · Le signalement est transmis à une file de revue simulée.</p>'+
+ '<form data-form="call-report"><label>Motif<select name="reason">'+opt(callReasons,callReasons[0])+'</select></label>'+
+ '<label>Précisions facultatives<textarea name="details" maxlength="500"></textarea></label>'+
+ '<div class="row"><button class="primary">Envoyer le signalement</button>'+button('Retour à l’appel','privateCallRoom')+
+ button('Quitter immédiatement','call-leave')+'</div></form>';
+}
+
 function render(){
  const t=state.tournament,r=rule(),i=invite(),m=state.match,eligible=rounds.filter((_,n)=>t.rules[n].role!==participation[0]);
  const pages={
- home:()=>'<div class="row">'+button('Pour toi','feed0',state.feed==='Pour toi')+button('Abonnements','feed1',state.feed==='Abonnements')+'</div>'+title(state.feed)+'<section class="card hero"><small>À la une</small><h2>'+esc(t.name)+'</h2>'+button('Voir le tournoi','tournament',true)+'</section>'+card('<h2>Montage créatif</h2><p>@MayaTV · Vidéo de démonstration</p>'+button(state.favorite?'Retirer des favoris':'Ajouter aux favoris','favorite')),
+ home:()=>'<div class="row">'+button('Pour toi','feed0',state.feed==='Pour toi')+button('Abonnements','feed1',state.feed==='Abonnements')+'</div>'+title(state.feed)+regionalFeed()+'<section class="card hero"><small>À la une</small><h2>'+esc(t.name)+'</h2>'+button('Voir le tournoi','tournament',true)+'</section>'+card('<h2>Montage créatif</h2><p>@MayaTV · Vidéo de démonstration</p>'+button(state.favorite?'Retirer des favoris':'Ajouter aux favoris','favorite')),
  explore:()=>title('Explorer')+'<label>Rechercher un créateur<input id="search" placeholder="@pseudo"></label><div id="profiles">'+button('@MayaTV','public0')+' '+button('@StudioNoa','public1')+'</div>'+card('<h2>Tendances</h2><p>Montage vidéo · Improvisation</p>'+button('Tournois et matchs','tourneys',true)),
  public:()=>title(state.publicProfile)+card('Profil public de démonstration')+button('Explorer','explore'),
  create:()=>title('Créer')+'<div class="row">'+['Vidéo','Photo','En direct'].map((x,n)=>button(x,'media'+n)).join('')+'</div>',
- media:()=>title(state.media)+'<form data-form="media"><label>Titre<input required></label>'+(state.media==='En direct'?'<p>Direct simulé</p>':'<label>Média de test<input type="file" accept="'+(state.media==='Photo'?'image/*':'video/*')+'"></label>')+'<button class="primary">Simuler la publication</button></form>',
+ liveSetup,
+ livePreview,
+ regionalLive,
+ media:()=>title(state.media)+'<form data-form="media"><label>Titre<input required></label>'+'<label>Média de test<input type="file" accept="'+(state.media==='Photo'?'image/*':'video/*')+'"></label>'+'<button class="primary">Simuler la publication</button></form>',
  inbox:()=>title('Boîte de réception')+'<div class="row">'+button('Messages','messages')+button('Alertes','alerts')+button('Demandes','inbox',true)+'</div>'+card('<h2>Invitations de tournoi</h2>'+Object.entries(state.invitations).map(([n,x])=>'<p>'+esc(x.pseudo)+' · '+rounds[n]+' · '+x.status+'</p>'+button('Voir l’invitation','invite'+n)).join('')+(!Object.keys(state.invitations).length?'<p>Aucune invitation.</p>':'')),
- messages:()=>title('Messages')+card('Aucun message dans la démonstration.')+button('Retour','inbox'),
+ messages:()=>title('Messages')+card('Aucun message dans la démonstration.')+button('Appels vidéo privés','call-open',true)+button('Retour','inbox'),
+ privateCallSetup,
+ privateCallCode,
+ callLobby,
+ privateCallRoom,
+ privateCallReport,
  alerts:()=>title('Alertes')+card(Object.keys(state.results).length?button('Voir les résultats','bracket'):'Aucune nouvelle alerte.')+button('Retour','inbox'),
  profile:()=>'<section class="card hero"><small>Mon profil</small>'+title(state.account)+'</section><p>'+esc(state.bio)+'</p><div class="row">'+button('Publications','posts')+button('Favoris','favorites')+button('Modifier le profil','edit')+button('Espace créateur','creator',true)+'</div>'+card(state.showFavorites?(state.favorite?'Montage créatif · @MayaTV':'Aucun favori.'):esc(state.publication||'Aucune nouvelle publication.')),
  edit:()=>title('Modifier le profil')+'<form data-form="bio"><label>Bio<textarea maxlength="150">'+esc(state.bio)+'</textarea></label><button class="primary">Enregistrer</button></form>',
@@ -44,7 +241,7 @@ function render(){
  welcome:()=>title('Bienvenue')+'<p>Teste le parcours de connexion avec des données fictives.</p>'+button('Connexion ou inscription','phone',true),
  phone:()=>title('Ton numéro')+'<form data-form="phone"><label>Numéro fictif<input type="tel" required></label><button class="primary">Continuer</button></form>',
  sms:()=>title('Confirmer le code')+'<form data-form="sms"><label>Code de simulation · '+demoCode+'<input inputmode="numeric" maxlength="6" required></label><button class="primary">Confirmer</button></form>',
- pseudo:()=>title('Choisir ton pseudo')+'<form data-form="pseudo"><label>Pseudo<input pattern="@?[A-Za-z0-9_.]+" maxlength="24" required></label><button class="primary">Entrer dans TV</button></form>',
+ pseudo:()=>title('Choisir ton pseudo')+'<form data-form="pseudo"><label>Pseudo<input pattern="@?[A-Za-z0-9_.]+" maxlength="24" required></label><label>Région du compte<select><option value="">Non renseignée</option>'+regionOptions(state.accountRegion)+'</select></label><button class="primary">Entrer dans TV</button></form>',
  tourneys:()=>title('Tournois')+card('<h2>'+esc(t.name)+'</h2>'+button('Voir les épreuves','tournament',true)),
  tournament:()=>title(t.name)+'<p>'+esc(t.mode)+' · Élimination directe</p>'+rules(t)+'<div class="row">'+button('S’inscrire','enroll',true)+button('Tableau des qualifications','bracket')+'</div>',
  builder:()=>title('Créer un tournoi')+'<form data-form="tournament"><label>Nom<input required maxlength="60"></label><label>Format<select id="mode">'+opt(modes,modes[1])+'</select></label><div id="rules">'+fields(modes[1])+'</div><button class="primary">Aperçu du tournoi</button></form>',
@@ -66,7 +263,66 @@ document.addEventListener('click',e=>{
  if(/^feed[01]$/.test(a)){state.feed=a==='feed0'?'Pour toi':'Abonnements';return render();}
  if(a==='favorite'){state.favorite=!state.favorite;return render();}
  if(/^public[01]$/.test(a)){state.publicProfile=a==='public0'?'@MayaTV':'@StudioNoa';return go('public');}
- if(/^media[0-2]$/.test(a)){state.media=['Vidéo','Photo','En direct'][Number(a.slice(-1))];return go('media');}
+ if(a==='private-live'||a==='call-open'){
+  const call=state.privateCall;
+  if(!call&&state.page!=='privateCallCode')state.privateKind=a==='private-live'?'live':'call';
+  return go(call?(call.joined?'privateCallRoom':'callLobby'):'privateCallSetup',a==='private-live'?'create':state.page==='messages'?'inbox':state.tab);
+ }
+ if(a==='call-leave'){
+  state.privateCall=null;
+  state.codeView=null;
+  state.callReportTarget=null;
+  go('privateCallSetup');
+  return notice('Session fermée. Les codes et les accès ont expiré.');
+ }
+ const inviteAction=/^call-(code|drop|reconnect|revoke)-(.+)$/.exec(a);
+ if(inviteAction){
+  const [,action,pseudo]=inviteAction,call=state.privateCall;
+  const invitation=call?.invitations.get(pseudo);
+  if(!invitation||invitation.revoked||!canInviteToCall(pseudo))return;
+  if(action==='code'){
+   if(invitation.used)return;
+   state.codeView={owner:pseudo,sessionId:call.id};
+   return go('privateCallCode');
+  }
+  if(action==='revoke'){invitation.revoked=true;call.connected.delete(pseudo);}
+  if(action==='drop')call.connected.delete(pseudo);
+  if(action==='reconnect'&&invitation.used&&allowsAge(call,demoAdult(pseudo)))call.connected.add(pseudo);
+  return render();
+ }
+ if(a==='call-join'){
+  if(!state.privateCall||(state.privateCall.kind!=='live'&&!callMembers().length))return;
+  state.privateCall.joined=true;
+  return go('privateCallRoom');
+ }
+ if(a.startsWith('call-block-')||a.startsWith('call-report-')){
+  const pseudo=a.slice(a.startsWith('call-block-')?'call-block-'.length:'call-report-'.length);
+  if(!state.privateCall?.joined||!callMembers().includes(pseudo))return;
+  if(a.startsWith('call-report-')){
+   state.callReportTarget=pseudo;
+   return go('privateCallReport');
+  }
+  blockedCallUsers.add(callIdentity(pseudo));
+  if(!callMembers().length){
+   state.privateCall=null;
+   go('privateCallSetup');
+  }else render();
+  return notice(pseudo+' a été bloqué et retiré de ton appel.');
+ }
+ if(a==='media2')return go(state.regionalLive?.active?'regionalLive':'liveSetup','create');
+ if(a==='live-start'){
+  if(state.liveDraft.decision==='restricted'||state.regionalLive?.active)return;
+  state.regionalLive={...state.liveDraft,active:true,taps:{},lastTap:-Infinity};
+  state.viewerRegion=undefined;
+  return go('regionalLive');
+ }
+ if(a==='regionalLive')return go('regionalLive','create');
+ if(a==='live-tap')return tapLive();
+ if(a==='live-flag'){state.regionalLive.decision='review';state.regionalLive.appeal=false;return render();}
+ if(a==='live-appeal'){state.regionalLive.appeal=true;return render();}
+ if(a==='live-clear'){state.regionalLive.decision='clear';state.regionalLive.appeal=false;return render();}
+ if(a==='live-end'){state.regionalLive.active=false;return render();}
+ if(/^media[01]$/.test(a)){state.media=['Vidéo','Photo','En direct'][Number(a.slice(-1))];return go('media');}
  if(['posts','favorites'].includes(a)){state.showFavorites=a==='favorites';return render();}
  if(a==='publish'){Object.assign(state,{tournament:state.draft,round:0,invitations:{},results:{},enrolled:false,match:null,eliminated:false});return go('tournament','explore');}
  if(a==='enroll-confirm'){state.enrolled=true;return render();}
@@ -91,7 +347,15 @@ document.addEventListener('click',e=>{
  }
  go(a,['explore','inbox'].includes(a)?a:state.tab);
 });
-document.addEventListener('change',e=>{if(e.target.id==='mode')document.querySelector('#rules').innerHTML=fields(e.target.value);});
+document.addEventListener('change',e=>{
+ const field=e.target;
+ if(field.id==='mode')document.querySelector('#rules').innerHTML=fields(field.value);
+ if(field.id==='viewer-age'){state.viewerAdult=field.value==='Adulte vérifié';render();document.querySelector('#viewer-age').focus();}
+ if(field.id==='viewer-region'){state.viewerRegion=field.value;render();document.querySelector('#viewer-region').focus();}
+ if(field.form?.dataset.form!=='live-setup')return;
+ if(field.name==='type')document.querySelector('#dance-fields').hidden=field.value!=='Danse';
+ if(field.name==='style')document.querySelector('#custom-style').hidden=field.value!=='Autre';
+});
 document.addEventListener('input',e=>{if(e.target.id==='search'){const q=e.target.value.toLowerCase().replace(/^@/,'');document.querySelector('#profiles').innerHTML=['@MayaTV','@StudioNoa'].map((n,i)=>n.toLowerCase().slice(1).includes(q)?button(n,'public'+i):'').join(' ')||'Aucun profil trouvé.';}});
 document.addEventListener('submit',e=>{
  e.preventDefault();
@@ -99,8 +363,45 @@ document.addEventListener('submit',e=>{
  switch(f.dataset.form){
  case 'phone':return go('sms');
  case 'sms':return values[0]===demoCode?go('pseudo'):notice('Code incorrect.');
- case 'pseudo':state.account='@'+values[0].replace(/^@/,'');return go('home','home');
+ case 'pseudo':state.privateCall=null;state.callReportTarget=null;blockedCallUsers.clear();state.accountRegion=values[1];state.account='@'+values[0].replace(/^@/,'');return go('home','home');
  case 'bio':state.bio=values[0];return go('profile','profile');
+ case 'private-call':{
+  if(state.privateCall)return;
+  const data=new FormData(f);
+  const settings=state.privateKind==='live'?readLiveAudience(data):{};
+  if(!settings)return notice('Choisis un public. L’éducation sexuelle approfondie est réservée aux 18 ans et plus.');
+  const selected=data.getAll('invitee');
+  const invitees=callContacts.filter(pseudo=>selected.includes(pseudo)&&canInviteToCall(pseudo));
+  if(!invitees.length)return notice('Sélectionne au moins un compte à inviter.');
+  state.privateCall={id:inviteCode(),kind:state.privateKind,...settings,invitees,joined:false,connected:new Set(),
+   invitations:new Map(invitees.map(pseudo=>[pseudo,{code:inviteCode(),used:false,revoked:false}]))};
+  return go('callLobby');
+ }
+ case 'call-code':{
+  const [account,code,sessionId]=values;
+  if(!canInviteToCall(account)||!redeemInvite(state.privateCall,sessionId,account,code))return notice('Code invalide, déjà utilisé ou expiré pour ce compte et cette session.');
+  state.codeView=null;
+  return go(state.privateCall.joined?'privateCallRoom':'callLobby');
+ }
+ case 'call-report':{
+  const pseudo=state.callReportTarget;
+  if(!state.privateCall?.joined||!callMembers().includes(pseudo)||!callReasons.includes(values[0]))return;
+  callReports.push({reporter:state.account,participant:pseudo,reason:values[0],details:values[1].trim()});
+  state.callReportTarget=null;
+  go('privateCallRoom');
+  return notice('Signalement enregistré pour revue dans la maquette.');
+ }
+ case 'live-setup':{
+  const data=new FormData(f);
+  const title=data.get('title').trim(),type=data.get('type'),style=data.get('style'),customStyle=data.get('customStyle').trim();
+  if(!title)return notice('Saisis un titre.');
+  if(type==='Danse'&&style==='Autre'&&!customStyle)return notice('Saisis le nom du style.');
+  const settings=readLiveAudience(data);
+  if(!settings)return notice('Choisis un public. L’éducation sexuelle approfondie est réservée aux 18 ans et plus.');
+  state.liveDraft={title,type,style,customStyle,...settings,targets:data.getAll('target'),animations:data.has('animations'),
+   boost:data.has('boost'),decision:data.get('decision'),excludedRegion:data.get('excludedRegion')};
+  return go('livePreview');
+ }
  case 'media':state.publication=values[0];return go('profile','profile');
  case 'tournament':{
   const [name,mode,...v]=values;
