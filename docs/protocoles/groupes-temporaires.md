@@ -14,14 +14,36 @@ Parcours proposé dans l’application : **Messages → + doré → Appel de gro
 | Création ou répétition | Répétition, préparation d’un tournage |
 | Jeux ou loisirs | Partie entre contacts, discussion d’un match |
 | Entraide ou apprentissage | Soutien entre proches, étude en groupe |
+| Logement | Arrivée à terme d’un bail, situation d’expulsion |
 | Demande d’aide avec collecte | Aide médicale ou autre besoin précis |
 | Autre | Motif expliqué en une phrase |
 
 Le motif est obligatoire pour chaque session. L’hôte choisit une catégorie et décrit la raison réelle de l’appel en une courte phrase. Une raison trop vague doit être précisée avant l’envoi des invitations. Un motif classé dans **Autre** peut être accepté s’il respecte les mêmes règles. Une diffusion ouverte au public relève du parcours **Live public**.
 
+### Champs obligatoires
+
+| Champ | Condition de validation |
+|---|---|
+| Catégorie et raison | Choisir le motif et expliquer l’objet de l’appel en une phrase. |
+| Personne concernée | Indiquer si l’hôte agit pour lui-même ou pour un proche. Pour un tiers, obtenir son accord avant de transmettre ses informations privées. |
+| Invités et lien avec l’hôte | Choisir au moins un contact enregistré admissible. Indiquer le lien familial ou amical pour chaque invité concerné, ou utiliser la vérification d’échange mutuel des codes de contact. |
+| Permissions de l’appel | Confirmer qui peut utiliser la caméra et le micro. Un choix proposé par défaut doit être visible avant la validation. |
+| Justificatifs et champs propres au motif | Remplir les champs conditionnels lorsqu’ils s’appliquent. Pour le logement, indiquer la date de début d’occupation et fournir la preuve décrite ci-dessous. Pour une collecte, préciser son but et son bénéficiaire et fournir la preuve adaptée. |
+
+Le formulaire peut être préparé avant la vérification. Le serveur autorise la création de la session et l’envoi des invitations lorsque les champs sont complets, le motif est admissible et ses justificatifs obligatoires sont validés. Si une condition manque, l’interface indique laquelle.
+
+### Fin de bail ou expulsion
+
+- Ce motif permet de demander un appel temporaire de soutien. Il couvre un bail qui arrive à son terme et une situation d’expulsion.
+- Le demandeur fournit un **justificatif d’adresse qui établit au moins trois mois d’occupation du logement concerné**. Le document doit permettre de relier la personne concernée à l’adresse et à une période d’occupation suffisante. Un bail daté qui établit cette période ou une attestation d’occupation datée et vérifiable peuvent convenir. Si le document montre seulement une adresse ou une date d’émission, demander un complément qui établit la durée.
+- L’équipe habilitée vérifie le justificatif avant l’ouverture de l’appel pour ce motif. Un dossier en attente, incomplet ou refusé ne permet pas encore d’ouvrir l’appel. Le demandeur peut corriger son dossier ou demander un réexamen.
+- L’invitation affiche uniquement le motif utile aux proches. L’adresse, la pièce et les détails sensibles restent dans l’espace de vérification. Si l’appel comprend une collecte, appliquer en plus les règles de la section **Cadeaux et demandes d’aide**.
+
 ## 2. Accès et permissions
 
-- L’hôte invite des contacts enregistrés. Chaque destinataire peut accepter ou refuser. Une personne qui exprime son intérêt par un autre canal doit passer par l’approbation de l’hôte et recevoir sa propre invitation.
+- Le groupe temporaire est réservé à un **cercle restreint**. L’hôte choisit parmi ses contacts enregistrés les membres de sa famille, ses amis proches et les personnes avec qui il a échangé et confirmé réciproquement les codes de contact. Le lien familial ou amical est déclaré par l’hôte. L’échange mutuel de codes est vérifié par le système lorsqu’il sert à établir l’admissibilité.
+- Chaque invité accepte ou refuse personnellement. Un contact admissible doit recevoir sa propre invitation, y compris s’il a manifesté son intérêt ailleurs. L’appel reste hors des espaces publics et des recommandations.
+- Le cercle restreint repose sur la connaissance du motif par les proches. Le groupe temporaire ne comporte pas de procédure particulière de riposte. Les mécanismes ordinaires de signalement, de blocage et de modération s’appliquent.
 - L’accès repose sur une invitation liée au compte et à la session. Lorsqu’un code est utilisé, il est individuel, à usage unique et lié à l’appareil autorisé. Il expire au plus tard à la fin de l’appel. Un changement d’appareil invalide l’accès précédent avant d’en ouvrir un nouveau.
 - L’hôte peut choisir **vidéo pour l’hôte, audio pour les invités**. Dans ce mode, les invités peuvent parler ou couper leur micro. Le serveur leur refuse la publication vidéo.
 - L’hôte peut déléguer certains droits à des co-hôtes et les retirer pendant l’appel. Cette délégation respecte les restrictions de chaque compte et les permissions de la session.
@@ -70,7 +92,10 @@ Les éléments strictement nécessaires à une demande d’aide, à une décisio
 
 | Cas | Résultat attendu |
 |---|---|
-| Motif vide, vague ou usage public | Aucun envoi d’invitation. L’application indique la raison. |
+| Champ obligatoire manquant, motif vague ou usage public | Aucun envoi d’invitation. L’application indique le champ ou la condition à corriger. |
+| Fin de bail ou expulsion avec preuve de trois mois d’occupation validée | Appel autorisé si le compte et les invités remplissent aussi les conditions d’accès. |
+| Adresse attestée sans durée suffisante | Appel indisponible pour ce motif. L’équipe demande une preuve de la durée d’occupation. |
+| Contact enregistré hors du cercle admissible | Le serveur refuse l’invitation. |
 | Compte suspendu du live public seulement | Appel privé disponible si autorisé. Le live public reste suspendu. |
 | Invitation refusée, expirée, réutilisée ou liée à un autre compte | Aucun accès à la session. |
 | Mode vidéo pour l’hôte seulement | Le serveur refuse la caméra des invités. Leur audio reste disponible selon leurs droits. |
