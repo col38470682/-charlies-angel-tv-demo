@@ -1990,6 +1990,10 @@ async function startStudioPreview(video,stream){
   }finally{clearTimeout(timeout);}
 }
 async function openStudioCamera(photo){
+  if(isHostingLive()){
+    announce('Ton direct est toujours en cours. Utilise ses commandes caméra ou termine-le pour ouvrir la caméra de Créer.');
+    return;
+  }
   if(!navigator.mediaDevices?.getUserMedia){
     cameraStatus('Caméra indisponible ici. Ouvre le site directement dans Safari ou Chrome.');
     return;
@@ -4288,6 +4292,10 @@ function appendChatText(value){
 }
 async function recordChatVoice(){
   if(chatRecorder?.state==='recording'){chatRecorder.stop();return;}
+  if(isHostingLive()){
+    announce('Termine le direct pour enregistrer un vocal avec le micro.');
+    return;
+  }
   if(chatRecording||chatFiles.length===4)return;
   const version=++chatCaptureVersion;
   chatRecording=true;
@@ -5725,7 +5733,7 @@ function livePage(){
   const waiting=liveReadinessMessage();
   const discovery=liveDiscoveryCircles();
   const disabled=!broadcast.ready||liveChecking||broadcast.busy?'disabled':'';
-  return '<section class="section"><div class="live-controls live-step-controls" '+(liveEntry==='browse'?'hidden':'')+' role="group" aria-label="Navigation du parcours Live">'+
+  return '<section class="section" id="live-page"><div class="live-controls live-step-controls" '+(liveEntry==='browse'?'hidden':'')+' role="group" aria-label="Navigation du parcours Live">'+
     '<button type="button" class="pill" data-live="previous" aria-label="Page précédente">←</button>'+
     '<button type="button" class="pill" data-live="next" id="live-next" aria-label="Page suivante" '+(liveEntry===liveSteps.at(-1)?'disabled':'')+'>→</button></div>'+
     '<div class="live-controls"><button type="button" class="pill" data-live="back">'+(accountDrawerPage?.destination==='live'?'Retour au menu précédent':liveOrigin==='home'?'Retour à l’accueil':'Retour à Créer')+'</button></div>'+
@@ -5940,7 +5948,11 @@ function liveStatus(message){
   const region=$('live-status');
   if(region)region.textContent=message;
 }
+function isHostingLive(){
+  return Boolean(broadcast.hosting && broadcast.room);
+}
 function stopLive(){
+  broadcast.hosting=false;
   studioStop?.();
   studioStop=null;
   studioConnection=null;
@@ -7729,6 +7741,7 @@ async function startLive(role, code='', contacts=[], capacity, options, shared=f
       const heartbeat=()=>liveRequest({action:'heartbeat',room:info.room});
       await heartbeat();
       if(attempt!==broadcast.attempt)return;
+      broadcast.hosting=true;
       countdown?.dismiss();
       if(preLive)livePreparation=null;
       liveHeartbeat=setInterval(()=>void heartbeat().catch(()=>{}),20000);
@@ -7835,6 +7848,10 @@ async function liveAction(action){
   }
   if(action==='back'||action==='stop'){
     if(action==='back'&&returnToAccountDrawer())return;
+    if(action==='back'&&isHostingLive()){
+      navigateToPage(liveOrigin==='live'?'home':liveOrigin);
+      return;
+    }
     const origin=liveViewerSequence?.origin;
     const reportRoom=action==='stop'&&broadcast.role==='host'?broadcast.code:null;
     liveViewerSequence=null;
@@ -10411,7 +10428,19 @@ function render(){
   const keepStatusDraft=statusForm&&state.page==='statuses'&&statusState.compose;
   if(statusForm&&!keepStatusDraft)clearStatusDraftPreview(statusForm);
   if(!keepStatusDraft)pauseSoundtracks($('screen'));
-  $('screen').innerHTML=({home,search:explore,create,inbox:()=>messagesLocked()?lockedInbox():inboxPage(),user:profile,statuses:statusesPage,live:livePage,gameDeveloper:gameDeveloperPage,performance:performancePage,preferences})[state.page]();
+  const screen=$('screen');
+  const liveSurface=isHostingLive()?$('live-page'):null;
+  if(liveSurface){
+    for(const child of [...screen.childNodes]){
+      if(child!==liveSurface)child.remove();
+    }
+    liveSurface.hidden=state.page!=='live';
+  }
+  if(!liveSurface||state.page!=='live'){
+    const markup=({home,search:explore,create,inbox:()=>messagesLocked()?lockedInbox():inboxPage(),user:profile,statuses:statusesPage,live:livePage,gameDeveloper:gameDeveloperPage,performance:performancePage,preferences})[state.page]();
+    if(liveSurface)screen.insertAdjacentHTML('beforeend',markup);
+    else screen.innerHTML=markup;
+  }
   if(keepStatusDraft)$('status-form').replaceWith(statusForm);
   if(state.page==='preferences'){
     filterPreferences();
@@ -10477,7 +10506,7 @@ function announce(message){
 }
 const liveHeaderTools=$('live-header-tools');
 liveHeaderTools.innerHTML=[
-  ['back','close','Fermer le direct',''],
+  ['back','close','Retour',''],
   ['rewards','wallet','Récompenses Live','Récompenses Live'],
   ['milestones','milestone','Objectifs Live',''],
   ['studio','studio','Studio Live','']
@@ -10528,7 +10557,7 @@ function navigateToPage(page, contextualSettings=false){
   }
   markNotificationsSeen(page);
   if(page==='create'){
-    if(state.page==='live')stopLive();
+    if(state.page==='live'&&!isHostingLive())stopLive();
     closeStudioCamera();
     state.page='create';
     void loadStudioPrivacyDefaults();
@@ -10539,7 +10568,7 @@ function navigateToPage(page, contextualSettings=false){
   }
   if(state.page===page)return;
   closeStudioCamera();
-  if(state.page==='live')stopLive();
+  if(state.page==='live'&&!isHostingLive())stopLive();
   state.page=page;
   if(page==='user'&&state.profileTab==='reposts')profileReposts=null;
   render();
@@ -12429,6 +12458,10 @@ function previewGroupAttachment(file){
 }
 async function recordGroupVoice(button){
   if(groupVoice?.recorder?.state==='recording'){groupVoice.recorder.stop();return;}
+  if(isHostingLive()){
+    announce('Termine le direct pour enregistrer un vocal avec le micro.');
+    return;
+  }
   if(groupVoice||groupBusy)return;
   const voice={};
   groupVoice=voice;
