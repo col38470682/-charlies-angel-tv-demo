@@ -37,11 +37,28 @@ Regrouper les rapports par contenu et motif. Compter les comptes principaux dist
 
 Le titulaire voit les points en privé et reçoit un état de dossier. Au troisième point, il reçoit le raccourci de vérification. Une restriction communique au créateur le motif précis, la règle, la mesure et un raccourci de révision. Les rapports déjà reçus restent examinables.
 
+### 5.1 Information fausse confirmée
+
+Depuis une publication, une image, une vidéo ou un live, signaler une affirmation factuelle par le motif « Information potentiellement fausse ». Indiquer l’affirmation, le passage et les éléments disponibles. Une alerte du modèle ou un signalement ouvre un examen. L’examinateur vérifie le contexte et les sources avant de confirmer la décision. Le créateur reçoit une notice motivée et un accès au recours.
+
+Après confirmation, les vues, likes, commentaires, favoris, partages et autres interactions concernées restent attachés au contenu et visibles dans ses compteurs locaux lorsqu’il est accessible. Retirer les interactions déjà comptées des totaux du profil et y exclure les futures interactions de ce contenu. Appliquer la même règle aux interactions cumulées du live concerné. Pendant l’examen, conserver le calcul ordinaire. Si le recours aboutit, réintégrer une seule fois les interactions admissibles toujours présentes.
+
+### 5.2 Image ou dessin utilisé sans autorisation
+
+Le motif « Utilisation non autorisée d’une image ou d’un dessin » renvoie au dossier du contenu et à son état de rémunération. Permettre d’indiquer le passage ou l’image concernée et de joindre les éléments disponibles. Regrouper les signalements répétés dans le même dossier. La notification au créateur indique le contenu, la raison du gel ou de la décision, les montants concernés et les accès à la preuve d’autorisation et au recours. Un examen du dossier précède toute annulation définitive ou récupération.
+
 ## 6. Rémunération des publications
 
 Une interaction valide de chaque type par compte principal et par publication au maximum. Un favori doit subsister à la clôture. Un partage doit entraîner une consultation admissible par un autre compte. Exclure l’auto-engagement et les doublons, et examiner les anomalies de coordination. Pondérer les points par le visionnage actif unique ou, pour une photo, le temps d’affichage actif. Les sauts et boucles ne gonflent pas le score. Les consultations de contexte de signalement sont exclues.
 
 Le fonds est financé par les recettes encaissées après frais, remboursements, coûts et réserve. Si le disponible est nul ou négatif, le fonds est nul. Répartir proportionnellement aux points validés. Afficher les estimations, la clôture et les points en révision. Les cadeaux suivent leur propre circuit. Si la rémunération des vues seules au repère d’un million est activée, l’intégrer à la même enveloppe. Les poids et taux de la simulation ne sont pas des barèmes de paiement.
+
+### 6.1 Gains liés à une image ou à un dessin utilisé sans autorisation
+
+- Dès l’enregistrement du signalement et avant versement, mettre en attente l’intégralité des gains cumulés de la publication concernée et empêcher leur versement pendant l’examen. Afficher ces gains comme « En attente » dans **Mes gains**.
+- Si l’utilisation non autorisée est confirmée, annuler les gains non versés de cette publication et la rendre inéligible aux gains futurs, même au-delà d’un million de réactions ou de vues.
+- Si un montant a déjà été versé, déduire le montant effectivement versé et attribuable à cette publication lors du prochain paiement. Si son disponible est insuffisant, déduire au maximum le disponible et reporter le reliquat. Afficher la référence de la publication, la somme déduite et le reliquat sur le relevé. Une même somme ne peut être récupérée deux fois.
+- Si l’autorisation est établie ou si un recours aboutit, libérer les gains admissibles, annuler les déductions restantes et créditer les sommes déjà déduites une seule fois.
 
 ## 7. Caméra live après acquisition d’abonnés
 
@@ -57,7 +74,10 @@ Le minimum d’abonnés total reste à fixer. Lorsqu’il est atteint grâce à 
 | Préparer le live | Règles de danse, de consommation et conditions d’accès à la caméra |
 | Interactions du spectateur et fiche de publication | Notice de signalement, aide sur les motifs, accès prioritaire pour danger immédiat |
 | Boîte de réception et Notifications | État du signalement, progression privée, vérification et recours |
-| Mes gains et Statistiques des publications | Simulation et explication du calcul |
+| Publication ou live → Signaler | Motifs et dépôt d’éléments pour [information potentiellement fausse](#51-information-fausse-confirmée) ou [image ou dessin sans autorisation](#52-image-ou-dessin-utilisé-sans-autorisation) |
+| Profil → Statistiques des publications | [Effet d’une décision sur le total du profil](#51-information-fausse-confirmée) et recours |
+| Boîte de réception et Notifications → Dossier | Motif, preuve d’autorisation et recours. Lien vers Mes gains lorsque le dossier affecte la rémunération |
+| Mes gains → Publication et relevé de paiement | [Gains en attente, annulations, déductions et crédits](#61-gains-liés-à-une-image-ou-à-un-dessin-utilisé-sans-autorisation) |
 
 ## 9. Configuration serveur et critères de réception
 
@@ -66,6 +86,7 @@ Le minimum d’abonnés total reste à fixer. Lorsqu’il est atteint grâce à 
 - Dédupliquer les rapports par compte principal pour le classement sans perdre les faits distincts. Tester un danger immédiat minoritaire, un groupe coordonné, une absence d’extrait et un conflit entre tags et contenu.
 - Garder l’examen humain pour les décisions prévues et vérifier les notices et le lien de recours. Journaliser les transitions de dossier et limiter l’accès aux données à l’équipe habilitée.
 - Vérifier les cas limites de rémunération et d’attribution de campagne avant tout paiement ou activation caméra. Tester un fonds nul et la cohorte aux jours 7 et 15.
+- Tester la confirmation et le recours pour les compteurs du profil et les compteurs locaux, y compris les interactions ajoutées pendant l’examen. Tester le gel concurrent à la clôture d’un paiement, les signalements répétés, un paiement insuffisant et l’annulation d’une déduction sur recours.
 - Confirmer les seuils ouverts avant application effective. La publication de ce règlement ne constitue pas l’activation des contrôles.
 
 Prototype : https://charlies-angel-tv-prototype.lovableraisin4.chatgpt.site
