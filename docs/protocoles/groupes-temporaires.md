@@ -10,6 +10,7 @@ Parcours proposé dans l’application : **Messages → + doré → Appel de gro
 |---|---|
 | Rencontre familiale ou amicale | Prendre des nouvelles, retrouver des proches |
 | Célébration | Anniversaire, mariage, remise de diplôme |
+| Commémoration | Funérailles, hommage en mémoire d’un proche |
 | Travail ou projet | Réunion, préparation d’une activité |
 | Création ou répétition | Répétition, préparation d’un tournage |
 | Jeux ou loisirs | Partie entre contacts, discussion d’un match |
@@ -103,3 +104,16 @@ Les éléments strictement nécessaires à une demande d’aide, à une décisio
 | Justificatif consulté par un invité | Accès refusé. Seuls le but déclaré et l’état de vérification sont visibles. |
 | Objectif atteint, événement de cadeau reçu en double ou reconnexion | Comptage unique du cadeau et une célébration par session. |
 | Appel terminé | Accès fermé, invitations expirées et groupe absent de l’espace des invités. |
+
+## 6. Groupe éphémère avec événement planifié
+
+Depuis **Messages → + doré → Groupe éphémère → Planifier un événement**, l’hôte peut créer le groupe plusieurs jours à l’avance pour un anniversaire, un mariage, des funérailles ou une autre occasion qu’il nomme. Il choisit le début, le fuseau horaire et la fermeture du groupe. La période entre le début et la fermeture permet notamment aux invités absents de participer à distance. Les règles d’invitation et la clôture de ce protocole s’appliquent.
+
+| Emplacement | Comportement prévu |
+|---|---|
+| Infos du groupe → Ajouter un raccourci | Chaque membre peut épingler le groupe sur l’accueil de Charlie’s Angel TV. Le raccourci ouvre directement la conversation après vérification du compte et de l’accès. Un lien ajouté à l’écran d’accueil du téléphone suit les possibilités de l’appareil. |
+| Accueil de Charlie’s Angel TV → Raccourci du groupe | Afficher J−7 à une semaine de l’événement, puis J−6 jusqu’à J−1 la veille, selon la date locale de l’événement. Le jour même, afficher « Aujourd’hui » et l’heure. |
+| Événement → Programmer un rappel | Envoi facultatif à l’heure choisie par le membre selon ses préférences de notification. Afficher l’heure de début dans le rappel. Un changement d’horaire recalcule les rappels liés à l’événement ; une annulation, une fermeture ou une perte d’accès annule les rappels restants. |
+| À la fermeture ou à l’annulation | Retirer automatiquement la carte de l’accueil interne, révoquer l’accès et annuler les rappels restants. Un ancien raccourci web ouvre un écran générique « Cet événement est terminé » sans exposer les détails du groupe. Sur iPhone, l’icône ajoutée depuis Safari se retire manuellement. |
+
+Vérifier la transition J−1 → Aujourd’hui, un membre avec et sans rappel, un changement d’horaire ou de fuseau, l’expiration alors que l’application est fermée, et un lien ouvert après révocation. Envoyer au plus un rappel par programmation active et revérifier l’accès et l’état du groupe avant envoi. Ces fonctions restent à intégrer dans l’application et côté serveur.
