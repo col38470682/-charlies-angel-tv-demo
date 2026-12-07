@@ -74,6 +74,7 @@ Le minimum d’abonnés total reste à fixer. Lorsqu’il est atteint grâce à 
 | Préparer le live | Règles de danse, de consommation et conditions d’accès à la caméra |
 | Interactions du spectateur et fiche de publication | Notice de signalement, aide sur les motifs, accès prioritaire pour danger immédiat |
 | Boîte de réception et Notifications | État du signalement, progression privée, vérification et recours |
+| Messages → Groupe éphémère ; Accueil → Raccourcis | [Événement planifié, compte à rebours, rappel et expiration](../protocoles/groupes-temporaires.md#6-groupe-éphémère-avec-événement-planifié) |
 | Publication ou live → Signaler | Motifs et dépôt d’éléments pour [information potentiellement fausse](#51-information-fausse-confirmée) ou [image ou dessin sans autorisation](#52-image-ou-dessin-utilisé-sans-autorisation) |
 | Profil → Statistiques des publications | [Effet d’une décision sur le total du profil](#51-information-fausse-confirmée) et recours |
 | Boîte de réception et Notifications → Dossier | Motif, preuve d’autorisation et recours. Lien vers Mes gains lorsque le dossier affecte la rémunération |
