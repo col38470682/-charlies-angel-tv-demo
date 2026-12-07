@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dames — Charlie’s Angel TV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#151d2c;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 24px,640px);margin:24px auto}a,summary{color:#f4d18b}
+h1{font:clamp(42px,8vw,65px)/1 Georgia,serif}.card{padding:12px;margin:12px 0;background:#243348;border-radius:12px}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));max-width:480px;margin:12px auto}
+button{font:inherit;cursor:pointer}#reset{min-height:44px;padding:8px 14px}
+.cell{aspect-ratio:1;padding:0;border:0;background:#f0d9b1;color:#070f13;font-size:clamp(20px,7vw,40px)}
+.cell.dark{background:#4e786c}.cell[aria-pressed=true],.cell.legal{box-shadow:inset 0 0 0 3px #f4d18b}
+.cell[data-side="1"]{color:#fff8dc}.cell[data-side="-1"]{color:#211a31}
+:focus-visible{outline:3px solid #fff0ab;outline-offset:-3px}
+</style></head>
+<body><main>
+<a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><h1>Dames</h1>
+<details class="card" id="formation"><summary>Formation et règles</summary>
+<p>Cette variante à deux se joue sur 8 × 8. Les pions avancent et prennent en diagonale vers l’avant. Une dame se déplace d’une case ou saute un adversaire dans les deux sens.</p>
+<p>Une prise est obligatoire. Après une prise, continue avec le même pion s’il peut reprendre. Arriver au dernier rang transforme le pion en dame et termine son tour. Si tu ne peux plus jouer, tu perds. Trois positions identiques ou 80 tours sans prise ni avancée d’un pion donnent la partie nulle.</p>
+</details>
+<section class="card" aria-label="Partie de dames"><p id="status" role="status"></p>
+<div id="board" role="group" aria-label="Damier"></div><button id="reset" type="button">Nouvelle partie</button></section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const cells=[];
+let board,turn,selected,forced,quiet,seen,ended;
+const sideName=side=>side===1?'Ivoire':'Prune';
+function movesFrom(from,capture){
+  const piece=board[from],result=[];
+  if(!piece)return result;
+  const row=Math.floor(from/8),col=from%8;
+  const directions=Math.abs(piece)===2?[-1,1]:[Math.sign(piece)];
+  for(const dy of directions)for(const dx of [-1,1]){
+    const distance=capture?2:1;
+    const y=row+dy*distance,x=col+dx*distance;
+    if(y<0||y>7||x<0||x>7)continue;
+    const to=y*8+x,over=(row+dy)*8+col+dx;
+    if(!board[to]&&(!capture||board[over]*piece<0))result.push({from,to,taken:capture?over:null});
+  }
+  return result;
+}
+function legalMoves(){
+  if(forced!==null)return movesFrom(forced,true);
+  const own=board.flatMap((piece,index)=>piece*turn>0?[index]:[]);
+  const captures=own.flatMap(index=>movesFrom(index,true));
+  return captures.length?captures:own.flatMap(index=>movesFrom(index,false));
+}
+function positionKey(){return turn+':'+board.join(',');}
+function render(){
+  const legal=ended?[]:legalMoves();
+  for(const [index,cell] of cells.entries()){
+    const piece=board[index];
+    const coordinate='abcdefgh'[index%8]+(8-Math.floor(index/8));
+    const possible=legal.some(move=>move.from===selected&&move.to===index);
+    cell.textContent=piece?(Math.abs(piece)===2?'◆':'●'):'';
+    cell.dataset.side=piece?String(Math.sign(piece)):'';
+    cell.classList.toggle('legal',possible);
+    cell.setAttribute('aria-pressed',String(selected===index));
+    cell.setAttribute('aria-label',coordinate+(piece?' · '+sideName(Math.sign(piece))+' · '+(Math.abs(piece)===2?'Dame':'Pion'):' · Vide'));
+  }
+  el('status').textContent=ended||sideName(turn)+' joue.'+(forced!==null?' Continue la prise.':legal[0]?.taken!==null&&legal.length?' Prise obligatoire.':'');
+}
+function apply({from,to,taken}){
+  const piece=board[from],rank=Math.floor(to/8);
+  const crowned=Math.abs(piece)===1&&rank===(turn===1?7:0);
+  board[from]=0;board[to]=crowned?turn*2:piece;
+  if(taken!==null)board[taken]=0;
+  if(taken!==null&&!crowned&&movesFrom(to,true).length){
+    forced=selected=to;render();return;
+  }
+  quiet=taken!==null||Math.abs(piece)===1?0:quiet+1;
+  forced=selected=null;turn=-turn;
+  const key=positionKey();
+  seen.set(key,(seen.get(key)??0)+1);
+  if(!legalMoves().length)ended=sideName(-turn)+' gagne.';
+  else if(quiet>=80||seen.get(key)>=3)ended='Partie nulle.';
+  render();
+}
+function choose(index){
+  if(ended)return;
+  const legal=legalMoves();
+  const move=legal.find(move=>move.from===selected&&move.to===index);
+  if(move){apply(move);return;}
+  if(forced===null){
+    selected=legal.some(move=>move.from===index)&&selected!==index?index:null;
+    render();
+  }
+}
+function reset(){
+  board=Array.from({length:64},(_,i)=>{
+    const row=Math.floor(i/8);
+    return (row+i%8)%2?(row<3?1:row>4?-1:0):0;
+  });
+  turn=1;selected=forced=null;quiet=0;ended='';seen=new Map([[positionKey(),1]]);render();
+}
+for(let i=0;i<64;i++){
+  const cell=document.createElement('button');
+  cell.type='button';cell.className='cell'+((Math.floor(i/8)+i%8)%2?' dark':'');
+  cell.disabled=(Math.floor(i/8)+i%8)%2===0;
+  cell.onclick=()=>choose(i);cells.push(cell);el('board').append(cell);
+}
+el('reset').onclick=reset;
+if(location.hash==='#formation')el('formation').open=true;
+reset();
+</script></body></html>

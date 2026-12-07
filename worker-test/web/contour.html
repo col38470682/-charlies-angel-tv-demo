@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contour de précision — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff33;--paper:#fff4dd}
+*{box-sizing:border-box}
+body{margin:0;background:#101923;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,690px);margin:28px auto 48px}
+a,summary,header p{color:var(--gold)}header p{margin:20px 0 0}
+h1{font:clamp(39px,8vw,64px)/1 Georgia,serif;margin:8px 0 22px}
+.card{border:1px solid var(--border);background:#192938;border-radius:16px;padding:16px;margin-bottom:14px}
+.controls,.metrics{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button,select{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#2b4357;color:inherit;padding:8px 13px;font:inherit}
+button{cursor:pointer}button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+canvas{display:block;width:100%;height:auto;touch-action:none;background:var(--paper);border-radius:12px;margin:16px 0}
+.metrics span{font-variant-numeric:tabular-nums}
+#status{margin-bottom:0;color:#cbd6df}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Contour de précision</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>Pose le doigt ou le pointeur sur le repère vert. Suis le tracé dans l’ordre des repères numérotés jusqu’à l’arrivée. Garde le doigt posé ou le bouton de la souris enfoncé. Si tu relâches trop tôt, l’essai est à recommencer.</p>
+<p>La précision correspond à la part du trait restée dans le couloir. Elle vaut jusqu’à 80 points. La rapidité vaut jusqu’à 20 points, avec un point par seconde écoulée retranché de ce bonus. Pour jouer à distance, choisissez la même figure et comparez vos résultats en appel vidéo.</p>
+</details>
+<section class="card" aria-label="Zone de tracé">
+<div class="controls">
+<label for="shape">Figure</label>
+<select id="shape"><option value="wave">Vague</option><option value="kite">Cerf-volant</option><option value="steps">Escalier</option></select>
+<button id="reset" type="button">Recommencer</button>
+</div>
+<canvas id="board" width="600" height="360" aria-label="Tracé à suivre du repère Départ au repère Arrivée"></canvas>
+<div class="metrics">
+<span id="progress">Repères 0 / 0</span>
+<span id="result"></span>
+</div>
+<p id="status" role="status">Commence sur le repère Départ.</p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const board=el('board');
+const ctx=board.getContext('2d');
+const shape=el('shape');
+const tracks={
+  wave:[[65,230],[155,110],[245,220],[340,100],[435,224],[535,135]],
+  kite:[[170,275],[75,168],[285,45],[520,166],[320,300],[235,260]],
+  steps:[[65,278],[178,278],[178,175],[300,175],[300,91],[435,91],[435,228],[535,228]]
+};
+const width=22;
+const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+function distanceToSegment(p,a,b){
+  const x=b[0]-a[0],y=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y)));
+  return distance(p,mix(a,b,t));
+}
+function checkpoints(vertices){
+  const markers=[];
+  for(let i=1;i<vertices.length;i++){
+    const a=vertices[i-1],b=vertices[i];
+    const count=Math.ceil(distance(a,b)/30);
+    for(let j=1;j<=count;j++)markers.push(mix(a,b,j/count));
+  }
+  return markers;
+}
+let vertices,markers,stroke,visited,total,inside,started,active;
+function line(points,color,size){
+  if(!points.length)return;
+  ctx.beginPath();
+  points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.strokeStyle=color;
+  ctx.lineWidth=size;
+  ctx.lineCap=ctx.lineJoin='round';
+  ctx.stroke();
+}
+function draw(){
+  ctx.clearRect(0,0,600,360);
+  line(vertices,'#c0dbc8',width*2);
+  line(vertices,'#426653',2);
+  line(stroke,'#aa531d',4);
+  vertices.forEach(([x,y],i)=>{
+    const edge=i===0||i===vertices.length-1;
+    ctx.beginPath();
+    ctx.arc(x,y,edge?17:13,0,Math.PI*2);
+    ctx.fillStyle=edge?'#174b37':'#2f4d42';
+    ctx.fill();
+    ctx.fillStyle='#fff4dd';
+    ctx.font='bold 16px system-ui';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(i===0?'D':i===vertices.length-1?'A':String(i),x,y);
+  });
+}
+function updateProgress(){el('progress').textContent='Passages '+visited+' / '+markers.length;}
+function reset(){
+  if(active!==undefined&&board.hasPointerCapture(active))board.releasePointerCapture(active);
+  vertices=tracks[shape.value];
+  markers=checkpoints(vertices);
+  stroke=[];
+  visited=total=inside=0;
+  active=undefined;
+  shape.disabled=false;
+  el('result').textContent='';
+  el('status').textContent='Commence sur le repère D (Départ).';
+  updateProgress();
+  draw();
+}
+function position(event){
+  const rect=board.getBoundingClientRect();
+  return [(event.clientX-rect.left)*board.width/rect.width,(event.clientY-rect.top)*board.height/rect.height];
+}
+function finish(){
+  const seconds=(performance.now()-started)/1000;
+  const accuracy=total?inside/total:0;
+  const score=Math.round(80*accuracy+Math.max(0,20-seconds));
+  const pointer=active;
+  active=undefined;
+  shape.disabled=false;
+  if(board.hasPointerCapture(pointer))board.releasePointerCapture(pointer);
+  el('result').textContent='Score '+score+' / 100 · Précision '+Math.round(accuracy*100)+' % · '+seconds.toFixed(1)+' s';
+  el('status').textContent='Tracé terminé.';
+}
+function advance(point){
+  const previous=stroke.at(-1);
+  const length=distance(previous,point);
+  if(!length)return;
+  const count=Math.ceil(length/4);
+  for(let i=1;i<=count;i++){
+    const sample=mix(previous,point,i/count);
+    const segmentLength=length/count;
+    total+=segmentLength;
+    if(vertices.slice(1).some((b,j)=>distanceToSegment(sample,vertices[j],b)<=width))inside+=segmentLength;
+    if(distance(sample,markers[visited])<=15)visited++;
+    if(visited===markers.length){
+      stroke.push(sample);
+      finish();
+      return;
+    }
+  }
+  stroke.push(point);
+}
+board.onpointerdown=event=>{
+  if(active!==undefined||event.button!==0)return;
+  const point=position(event);
+  if(distance(point,vertices[0])>23){
+    el('status').textContent='Pose ton doigt ou le pointeur sur D.';
+    return;
+  }
+  reset();
+  stroke=[point];
+  active=event.pointerId;
+  started=performance.now();
+  shape.disabled=true;
+  board.setPointerCapture(active);
+  el('status').textContent='Suis le tracé jusqu’à A (Arrivée).';
+};
+board.onpointermove=event=>{
+  if(event.pointerId!==active)return;
+  const samples=event.getCoalescedEvents?.();
+  for(const sample of samples?.length?samples:[event]){
+    advance(position(sample));
+    if(active===undefined)break;
+  }
+  updateProgress();
+  draw();
+};
+function release(event){
+  if(event.pointerId!==active)return;
+  const pointer=active;
+  active=undefined;
+  shape.disabled=false;
+  if(board.hasPointerCapture(pointer))board.releasePointerCapture(pointer);
+  el('status').textContent='Tracé interrompu. Repars du repère D.';
+}
+board.onpointerup=event=>{
+  if(event.pointerId!==active)return;
+  board.onpointermove(event);
+  release(event);
+};
+board.onpointercancel=board.onlostpointercapture=release;
+shape.onchange=el('reset').onclick=reset;
+if(location.hash==='#formation')el('formation').open=true;
+reset();
+</script>
+</body>
+</html>

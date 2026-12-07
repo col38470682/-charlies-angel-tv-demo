@@ -1,0 +1,44 @@
+[
+  {
+    "id": "inbox-filters-archive",
+    "publishedAt": "2026-12-01T13:17:38Z",
+    "title": "Filtres et archives dans Messages",
+    "body": "Choisis Tous, Archivés, Groupes ou Individuels au-dessus des conversations. Touche une conversation pour l’ouvrir ou utilise l’icône à côté pour l’archiver."
+  },
+  {
+    "id": "vertical-home-message-alerts",
+    "publishedAt": "2026-12-01T13:06:40Z",
+    "title": "Un accueil à faire défiler",
+    "body": "Fais défiler les publications de haut en bas. Si tu as activé les notifications, une bannière te signale les nouveaux messages privés pendant que tu utilises l’application."
+  },
+  {
+    "id": "status-share-panel",
+    "publishedAt": "2026-12-01T12:39:19Z",
+    "title": "Un panneau de partage pour les statuts",
+    "body": "La flèche ouvre les options de partage et de gestion du statut. Les liens partagés respectent toujours son audience et sa durée de visibilité."
+  },
+  {
+    "id": "status-quick-reactions",
+    "publishedAt": "2026-12-01T12:33:57Z",
+    "title": "Réactions rapides dans les statuts",
+    "body": "Le lecteur de statuts s’agrandit. Tu peux réagir avec un emoji ou un cœur lorsque l’auteur l’autorise."
+  },
+  {
+    "id": "status-progress",
+    "publishedAt": "2026-12-01T12:23:50Z",
+    "title": "Une barre de progression pour les statuts",
+    "body": "Chaque statut a son segment. Le segment se remplit pendant la lecture et la barre se renouvelle au passage à la personne suivante."
+  },
+  {
+    "id": "status-reader",
+    "publishedAt": "2026-12-01T12:13:09Z",
+    "title": "Les statuts s’enchaînent",
+    "body": "Touche un rond pour lire les statuts à la suite. Tu peux mettre la lecture en pause ou la fermer. Lorsque l’auteur le permet, tu peux aimer, commenter ou partager son statut."
+  },
+  {
+    "id": "official-updates",
+    "publishedAt": "2026-12-01T12:05:00Z",
+    "title": "Les nouveautés arrivent dans Statuts et Messages",
+    "body": "Retrouve les annonces officielles de Charlie’s Angel TV dans Statuts et dans ta boîte de réception. Dans Statuts, touche Média pour choisir la Galerie ou la Caméra, puis Photo ou Vidéo."
+  }
+]

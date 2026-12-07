@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinq jetons — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#15201b;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,650px);margin:28px auto 46px}
+a,summary,header p{color:var(--gold)}
+header p{margin:20px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 22px}
+.card{padding:18px;margin-bottom:14px;border:1px solid var(--border);border-radius:16px;background:#24382e}
+h2{margin-top:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#345344;color:inherit;padding:8px 13px;font:inherit;cursor:pointer}
+.primary{background:var(--gold);color:#251c0c;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#meter{width:100%;accent-color:var(--gold)}
+#status{margin-bottom:0;color:#d7e3d8}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#jeux-reels">Retour aux jeux réels</a><p>Charlie’s Angel TV</p><h1>Cinq jetons</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>Prépare cinq jetons sur une table. Lance un jeton, ramasse avec la même main le nombre demandé sur la table, puis rattrape le jeton lancé avant qu’il ne retombe. Mets les jetons ramassés de côté entre les prises d’une même étape. Replace les quatre jetons avant chaque nouvelle étape.</p>
+<p>Les prises se font dans cet ordre : un par un, deux par deux, trois puis un, et enfin les quatre ensemble. Un jeton lâché, un rattrapage manqué ou une mauvaise prise oblige à recommencer l’étape. La partie se termine après trois erreurs ou quatre étapes réussies.</p>
+<p>Pour jouer à distance, cadre ta main et les quatre jetons. Pendant l’appel vidéo, l’animateur confirme chaque étape terminée ou note une erreur dès qu’une prise est manquée.</p>
+</details>
+<section class="card" aria-labelledby="title">
+<h2 id="title">Partie</h2>
+<label for="meter" id="score"></label>
+<progress id="meter" value="0" max="4"></progress>
+<p id="errors"></p>
+<p id="instruction"></p>
+<div class="actions">
+<button class="primary" id="start" type="button">Démarrer</button>
+<button class="primary" id="success" type="button" hidden>Valider l’étape</button>
+<button id="failure" type="button" hidden>Compter une erreur</button>
+</div>
+<p id="status" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const stages=[
+  'Ramasse un jeton à la fois. Fais quatre prises.',
+  'Ramasse deux jetons à la fois. Fais deux prises.',
+  'Ramasse trois jetons ensemble, puis le dernier lors d’un second lancer.',
+  'Ramasse les quatre jetons ensemble en un seul lancer.'
+];
+const limit=3;
+let stage=0,errors=0,phase='ready';
+function render(note=''){
+  const playing=phase==='playing';
+  el('score').textContent='Étapes réussies · '+stage+' sur '+stages.length;
+  el('meter').value=stage;
+  el('errors').textContent='Erreurs · '+errors+' sur '+limit;
+  el('instruction').textContent=playing?'Étape '+(stage+1)+' · '+stages[stage]:'';
+  el('start').hidden=playing;
+  el('start').textContent=phase==='done'?'Rejouer':'Démarrer';
+  el('success').hidden=el('failure').hidden=!playing;
+  el('status').textContent=note;
+}
+function finish(note){
+  phase='done';
+  render(note+' Score final '+stage+' sur '+stages.length+'.');
+  el('start').focus();
+}
+el('start').onclick=()=>{
+  if(phase==='playing')return;
+  stage=errors=0;
+  phase='playing';
+  render('Prépare les quatre jetons sur la table.');
+  el('success').focus();
+};
+el('success').onclick=()=>{
+  if(phase!=='playing')return;
+  stage++;
+  if(stage===stages.length)finish('Les quatre étapes sont réussies.');
+  else render('Étape validée. Replace les quatre jetons.');
+};
+el('failure').onclick=()=>{
+  if(phase!=='playing')return;
+  errors++;
+  if(errors===limit)finish('Troisième erreur. Partie terminée.');
+  else render('Erreur comptée. Reprends cette étape depuis sa première prise.');
+};
+if(location.hash==='#formation')el('formation').open=true;
+render('Prêt pour la première étape.');
+</script>
+</body>
+</html>

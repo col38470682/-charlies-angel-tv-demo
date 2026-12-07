@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relais à cinq — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--muted:#c5d8d0;--border:#ffffff35}
+*{box-sizing:border-box}
+body{margin:0;background:#101e1a;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,680px);margin:28px auto 48px}
+a,summary{color:var(--gold)}
+header p{margin:20px 0 0;color:var(--gold)}
+h1{font:clamp(38px,8vw,64px)/1 Georgia,serif;margin:8px 0 22px}
+h2{margin:0 0 12px}
+.card{border:1px solid var(--border);border-radius:16px;background:#1b3128;padding:18px;margin-bottom:14px}
+.actions,.stats{display:flex;flex-wrap:wrap;gap:12px}
+.stats p{flex:1;min-width:120px;margin-top:0;color:var(--muted)}
+.stats span{display:block;font:40px/1.15 Georgia,serif;color:#fff5e4;font-variant-numeric:tabular-nums}
+button{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#2a463a;color:inherit;padding:8px 14px;font:inherit;cursor:pointer}
+button.primary{background:var(--gold);color:#251c0c;font-weight:700}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+li+li{margin-top:8px}
+li[aria-current="step"]{color:var(--gold);font-weight:700}
+#status{margin-bottom:0;color:var(--muted)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#jeux-reels">Retour aux jeux réels</a><p>Charlie’s Angel TV</p><h1>Relais à cinq</h1></header>
+<details class="card" id="formation">
+<summary>Formation et matériel</summary>
+<p>Réunissez cinq joueurs dans un appel vidéo. Attribuez une épreuve à chacun et préparez le matériel avant de lancer le chrono. Un animateur confirme les réussites et passe le relais au joueur suivant.</p>
+<p>Chaque joueur peut recommencer son épreuve tant qu’il reste du temps. Pour comparer deux équipes, appliquez les mêmes critères et le même chrono. L’équipe qui valide le plus d’épreuves gagne. En cas d’égalité, comparez le temps cumulé à la dernière validation. Si aucune équipe ne valide d’épreuve ou si les temps sont égaux, le résultat est une égalité.</p>
+<ol id="instructions"></ol>
+</details>
+<section class="card" aria-labelledby="relay-title">
+<h2 id="relay-title">Manche de cinq minutes</h2>
+<div class="stats">
+<p>Temps restant<span id="time">05:00</span></p>
+<p>Épreuves validées<span id="score">0 / 5</span></p>
+</div>
+<ol id="stages"></ol>
+<div class="actions">
+<button class="primary" id="start" type="button">Démarrer le relais</button>
+<button class="primary" id="validate" type="button" hidden>Valider et passer le relais</button>
+</div>
+<p id="status" role="status">Prêt pour le premier joueur.</p>
+</section>
+</main>
+<script>
+'use strict';
+const stages=[
+  {title:'Carrés retournés',rule:'Prépare deux carrés de papier plié. Frappe celui posé sur la table avec l’autre et retourne-le une fois.'},
+  {title:'Cible renversée',rule:'Pose un gobelet vide en papier ou en plastique sur une table. Depuis une ligne à deux mètres, renverse-le une fois avec une boule de papier.'},
+  {title:'Cinq jetons',rule:'Prépare cinq petits jetons. Lance-en un, ramasse un jeton sur la table et rattrape celui lancé. Répète jusqu’à avoir ramassé les quatre, sans en faire tomber.'},
+  {title:'Toupie chrono',rule:'Lance une toupie sur une table et fais-la tourner au moins cinq secondes.'},
+  {title:'Jongles au pied',rule:'Fais trois touches consécutives avec un volant souple, sans qu’il touche le sol.'}
+];
+const el=id=>document.getElementById(id);
+const clock=el('time');
+const score=el('score');
+const status=el('status');
+const start=el('start');
+const validate=el('validate');
+const limit=300000;
+let started=0;
+let timer;
+let completed=0;
+let lastValidation=null;
+let phase='ready';
+function format(seconds){
+  return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+}
+const rows=stages.map(({title,rule})=>{
+  const instructions=document.createElement('li');
+  instructions.textContent=title+' · '+rule;
+  el('instructions').append(instructions);
+  const row=document.createElement('li');
+  row.textContent=title;
+  el('stages').append(row);
+  return row;
+});
+function activeStage(){
+  rows.forEach((row,index)=>{
+    row.textContent=stages[index].title+(index<completed?' · Validée':'');
+    if(phase==='running'&&index===completed)row.setAttribute('aria-current','step');
+    else row.removeAttribute('aria-current');
+  });
+  score.textContent=completed+' / '+stages.length;
+}
+function finish(expired){
+  clearInterval(timer);
+  phase='done';
+  activeStage();
+  validate.hidden=true;
+  start.hidden=false;
+  start.textContent='Nouvelle manche';
+  status.textContent=(expired?'Temps écoulé. ':'Relais terminé. ')+completed+' sur '+stages.length+' épreuves validées.'+
+    (lastValidation===null?'':' Dernière validation à '+format(lastValidation)+'.');
+  start.focus();
+}
+function tick(now=performance.now()){
+  const elapsed=now-started;
+  clock.textContent=format(Math.ceil(Math.max(0,limit-elapsed)/1000));
+  if(elapsed>=limit)finish(true);
+}
+function prompt(){
+  const stage=stages[completed];
+  status.textContent='Joueur '+(completed+1)+' · '+stage.title+'. '+stage.rule;
+  validate.textContent=completed===stages.length-1?'Valider et terminer':'Valider et passer le relais';
+}
+start.onclick=()=>{
+  if(phase==='running')return;
+  phase='running';
+  completed=0;
+  lastValidation=null;
+  started=performance.now();
+  activeStage();
+  tick(started);
+  prompt();
+  start.hidden=true;
+  validate.hidden=false;
+  validate.focus();
+  timer=setInterval(tick,150);
+};
+validate.onclick=()=>{
+  if(phase!=='running')return;
+  const now=performance.now();
+  tick(now);
+  if(phase!=='running')return;
+  completed++;
+  lastValidation=Math.ceil((now-started)/1000);
+  if(completed===stages.length)finish(false);
+  else{activeStage();prompt();}
+};
+if(location.hash==='#formation')el('formation').open=true;
+</script>
+</body>
+</html>

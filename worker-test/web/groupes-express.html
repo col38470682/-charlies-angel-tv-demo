@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groupes express — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#151d2c;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,680px);margin:28px auto 46px}
+a,summary,header p{color:var(--gold)}header p{margin:20px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 22px}
+.card{padding:18px;margin-bottom:14px;border:1px solid var(--border);border-radius:16px;background:#243348}
+h2{margin:0 0 8px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
+button{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#354c67;color:inherit;padding:8px 13px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+.room{text-align:left;min-height:72px}
+.room[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}
+.room span{display:block;color:#dae4f3}
+.primary{background:var(--gold);color:#251c0c;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#clock{font-size:24px;font-variant-numeric:tabular-nums}
+#status{margin-bottom:0;color:#d8e2ef}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Groupes express</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>À chaque manche, l’application annonce une taille de groupe, puis tu as dix secondes pour choisir un salon. Le nombre affiché inclut ta place dans le salon où tu te trouves. Les autres participants de la démo sont simulés et peuvent changer de salon.</p>
+<p>Tu peux changer de salon tant qu’il reste du temps. Tu gagnes un point si ton salon compte exactement le nombre demandé à la fin du chrono. La partie comporte cinq manches.</p>
+</details>
+<section class="card" aria-labelledby="goal">
+<h2 id="goal">Entraînement</h2>
+<p id="score">Score 0 sur 5</p>
+<p id="clock" aria-live="off" hidden></p>
+<div id="rooms" class="rooms" role="group" aria-label="Salons"></div>
+<button class="primary" id="next" type="button">Démarrer</button>
+<p id="status" role="status">Prêt pour la première manche.</p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const roundLimit=5;
+const roundDuration=10000;
+const colors=['Ambre','Jade','Prune','Azur'];
+let round=0,score=0,phase='ready',target,chosen=null,bots=[],deadline,timer,wave;
+function shuffled(values){
+  const deck=[...values];
+  for(let i=deck.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  return deck;
+}
+function scenario(){
+  return shuffled([target-1,target,target+1,Math.max(0,target-2)]);
+}
+function join(index){
+  if(phase!=='play')return;
+  const now=performance.now();
+  if(now>=deadline){tick(now);return;}
+  updateBots(now);
+  const leaving=chosen===index;
+  chosen=leaving?null:index;
+  renderRooms();
+  el('status').textContent=leaving?'Salon quitté.':'Tu as rejoint le salon '+colors[index]+'.';
+}
+const buttons=colors.map((color,i)=>{
+  const button=document.createElement('button');
+  const count=document.createElement('span');
+  button.type='button';button.className='room';button.textContent='Salon '+color;
+  button.append(count);
+  button.onclick=()=>join(i);
+  el('rooms').append(button);
+  return {button,count};
+});
+function occupancy(index){return (bots[index]??0)+Number(index===chosen);}
+function renderRooms(){
+  el('rooms').hidden=phase==='ready';
+  buttons.forEach(({button,count},i)=>{
+    const total=occupancy(i);
+    count.textContent=total+(total===1?' personne':' personnes');
+    button.disabled=phase!=='play';
+    button.setAttribute('aria-pressed',String(i===chosen));
+  });
+}
+function finish(){
+  clearInterval(timer);
+  const total=chosen===null?0:occupancy(chosen);
+  const success=chosen!==null&&total===target;
+  score+=Number(success);
+  phase='result';
+  el('score').textContent='Score '+score+' sur '+roundLimit;
+  const message=success?'Groupe complet · +1 point.':chosen===null?'Aucun salon rejoint.':'Ton salon compte '+total+(total===1?' personne.':' personnes.')+' Il en fallait '+target+'.';
+  el('status').textContent=message+(round===roundLimit?' Partie terminée. Score final '+score+' sur '+roundLimit+'.':'');
+  el('next').textContent=round===roundLimit?'Rejouer':'Manche suivante';
+  el('next').hidden=false;
+  renderRooms();
+  el('next').focus();
+}
+function updateBots(now){
+  const nextWave=Math.min(2,Math.floor((now-(deadline-roundDuration))/3000));
+  while(wave<nextWave){
+    wave++;
+    const first=Math.floor(Math.random()*bots.length);
+    const second=(first+1+Math.floor(Math.random()*(bots.length-1)))%bots.length;
+    [bots[first],bots[second]]=[bots[second],bots[first]];
+  }
+}
+function tick(now=performance.now()){
+  if(phase!=='play')return;
+  updateBots(now);
+  const remaining=Math.max(0,deadline-now);
+  el('clock').textContent=Math.ceil(remaining/1000)+' s restantes';
+  if(!remaining){finish();return;}
+  renderRooms();
+}
+el('next').onclick=()=>{
+  if(phase==='play')return;
+  if(round===roundLimit){round=0;score=0;}
+  round++;
+  target=2+Math.floor(Math.random()*4);
+  bots=scenario();
+  chosen=null;wave=0;phase='play';
+  deadline=performance.now()+roundDuration;
+  el('goal').textContent='Manche '+round+' · Groupe de '+target;
+  el('score').textContent='Score '+score+' sur '+roundLimit;
+  el('status').textContent='Choisis un salon. Ta place compte dans le total.';
+  el('next').hidden=true;
+  el('clock').hidden=false;
+  tick();
+  timer=setInterval(tick,100);
+  buttons[0].button.focus();
+};
+if(location.hash==='#formation')el('formation').open=true;
+renderRooms();
+</script>
+</body>
+</html>

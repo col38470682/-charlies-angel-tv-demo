@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toupie chrono — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#151d2c;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,650px);margin:28px auto 46px}
+a,summary,header p{color:var(--gold)}
+header p{margin:20px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 22px}
+.card{padding:18px;margin-bottom:14px;border:1px solid var(--border);border-radius:16px;background:#243348}
+h2{margin-top:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#354c67;color:inherit;padding:8px 13px;font:inherit;cursor:pointer}
+.primary{background:var(--gold);color:#251c0c;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#clock{display:block;font:clamp(44px,12vw,76px)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-bottom:12px}
+#best{font-weight:700}
+#status{margin-bottom:0;color:#d8e2ef}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#jeux-reels">Retour aux jeux réels</a><p>Charlie’s Angel TV</p><h1>Toupie chrono</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<ol>
+<li>Prépare une toupie et une surface plane. En appel vidéo, cadre la toupie et sa zone de rotation. Comparez vos résultats avec le même type de toupie et de surface.</li>
+<li>L’animateur démarre le chrono quand la toupie commence à tourner librement et l’arrête quand elle cesse de tourner. Si elle sort de la zone prévue ou est touchée avant de s’arrêter, l’essai vaut zéro.</li>
+<li>Fais trois essais. La durée la plus longue compte. Pour comparer plusieurs joueurs, relève le meilleur temps de chacun avant de commencer sa manche suivante.</li>
+</ol>
+</details>
+<section class="card" aria-labelledby="title">
+<h2 id="title">Manche de trois essais</h2>
+<output id="clock" aria-label="Chronomètre" aria-live="off">0,00 s</output>
+<p id="best">Meilleur temps · —</p>
+<ol id="results" aria-label="Résultats des essais"></ol>
+<div class="actions">
+<button class="primary" id="start" type="button">Démarrer le chrono</button>
+<button class="primary" id="stop" type="button" hidden>Arrêter et enregistrer</button>
+<button id="invalid" type="button" hidden>Compter un essai à zéro</button>
+<button id="undo" type="button" hidden>Annuler le dernier résultat</button>
+<button id="reset" type="button" hidden>Nouvelle manche</button>
+</div>
+<p id="status" role="status">Prêt pour l’essai 1.</p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const max=3;
+const results=[];
+const format=new Intl.NumberFormat('fr',{minimumFractionDigits:2,maximumFractionDigits:2});
+let started=null, timer;
+function duration(ms){return format.format(ms/1000)+' s';}
+function tick(){el('clock').value=duration(performance.now()-started);}
+function render(message){
+  const running=started!==null,complete=results.length===max;
+  el('start').hidden=running||complete;
+  el('stop').hidden=el('invalid').hidden=!running;
+  el('undo').hidden=running||!results.length;
+  el('reset').hidden=!complete;
+  const rows=results.map(value=>{
+    const item=document.createElement('li');
+    item.textContent=duration(value);
+    return item;
+  });
+  el('results').replaceChildren(...rows);
+  el('best').textContent='Meilleur temps · '+(results.length?duration(Math.max(...results)):'—');
+  el('status').textContent=message;
+}
+function record(value){
+  if(started===null)return;
+  clearInterval(timer);
+  started=null;
+  results.push(value);
+  el('clock').value=duration(value);
+  const complete=results.length===max;
+  render(complete?'Manche terminée. Meilleur temps '+duration(Math.max(...results))+'.':'Essai enregistré. Prêt pour l’essai '+(results.length+1)+'.');
+  el(complete?'reset':'start').focus();
+}
+el('start').onclick=()=>{
+  if(started!==null||results.length===max)return;
+  started=performance.now();
+  tick();
+  timer=setInterval(tick,40);
+  render('Essai '+(results.length+1)+' en cours.');
+  el('stop').focus();
+};
+el('stop').onclick=()=>{if(started!==null)record(Math.round((performance.now()-started)/10)*10);};
+el('invalid').onclick=()=>record(0);
+el('undo').onclick=()=>{
+  if(started!==null||!results.length)return;
+  results.pop();
+  el('clock').value=duration(results.at(-1)??0);
+  render('Dernier résultat annulé. Prêt pour l’essai '+(results.length+1)+'.');
+  el('start').focus();
+};
+el('reset').onclick=()=>{
+  if(started!==null)return;
+  results.length=0;
+  el('clock').value=duration(0);
+  render('Prêt pour l’essai 1.');
+  el('start').focus();
+};
+if(location.hash==='#formation')el('formation').open=true;
+</script>
+</body>
+</html>

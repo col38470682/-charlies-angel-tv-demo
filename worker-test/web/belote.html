@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Belote — Charlie’s Angel TV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#182822;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 24px,640px);margin:24px auto}a,summary{color:#f4d18b}
+h1{font:clamp(42px,8vw,65px)/1 Georgia,serif}.card{padding:14px;margin:12px 0;background:#294036;border-radius:12px}
+.actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+button{font:inherit;cursor:pointer;min-height:44px;border:1px solid #ffffff40;border-radius:8px;background:#3f5d4d;color:inherit;padding:7px 10px}
+.playing{background:#fff3d9;color:#202635;font-size:23px;font-weight:700;min-width:55px;text-align:center;border-radius:8px;padding:7px 10px}
+.playing.red{color:#981f38}.playing:disabled{opacity:.56;cursor:default}
+:focus-visible{outline:3px solid #fff0ab;outline-offset:2px}[hidden]{display:none!important}
+</style></head>
+<body><main>
+<a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><h1>Belote</h1>
+<details class="card" id="formation"><summary>Formation et règles</summary>
+<p>Cette donne d’entraînement se joue à quatre. Nord est ton partenaire, Est et Ouest sont les adversaires. Les trois sièges sont simulés. Après avoir vu tes huit cartes, choisis un atout. La démo joue une donne au score des plis, sans enchères, annonces ni bonus de capot.</p>
+<p>Fournis la couleur demandée si possible. Si l’atout est demandé, monte à l’atout si tu peux. Si tu ne peux pas fournir et que ton partenaire ne mène pas le pli, coupe si tu peux et surcoupe si tu as un atout plus fort. Si tu ne peux pas surcouper, joue un atout inférieur si tu en as un. Si ton partenaire mène et que tu ne peux pas fournir, tu peux défausser.</p>
+<p>Du plus fort au plus faible, l’atout suit l’ordre V, 9, A, 10, R, D, 8, 7. Les autres couleurs suivent A, 10, R, D, V, 9, 8, 7. Le dernier pli vaut dix points supplémentaires. Le total distribué est de 162 points.</p>
+</details>
+<section class="card" aria-label="Table de belote">
+<p id="score"></p><p id="status" role="status"></p>
+<div id="trumps" class="actions" role="group" aria-label="Choisir l’atout"></div>
+<h2>Pli</h2><div id="trick" class="actions" aria-label="Cartes du pli"></div>
+<h2>Ta main</h2><div id="hand" class="actions" aria-label="Ta main"></div>
+<button id="next" type="button" hidden>Pli suivant</button>
+<button id="reset" type="button">Nouvelle donne</button>
+</section></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const suits=['♠','♥','♣','♦'];
+const suitNames=['pique','cœur','trèfle','carreau'];
+const names=['Toi','Est','Nord','Ouest'];
+const ranks=['7','8','9','V','D','R','10','A'];
+const plain=[0,1,2,3,4,5,6,7],trumpOrder=[0,1,6,7,2,3,4,5];
+const plainPoints=[0,0,0,2,3,4,10,11],trumpPoints=[0,0,14,20,3,4,10,11];
+let hands,trump,turn,trick,scores,completed,phase,timer,leader;
+function shuffle(cards){
+  for(let i=cards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [cards[i],cards[j]]=[cards[j],cards[i]];
+  }
+  return cards;
+}
+function strength(card,lead){
+  if(card.suit===trump)return 20+trumpOrder[card.rank];
+  return card.suit===lead?10+plain[card.rank]:0;
+}
+function winning(){
+  const lead=trick[0].card.suit;
+  return trick.reduce((best,entry)=>strength(entry.card,lead)>strength(best.card,lead)?entry:best);
+}
+function permitted(hand,seat){
+  if(!trick.length)return hand;
+  const lead=trick[0].card.suit;
+  const winner=winning();
+  const follow=hand.filter(card=>card.suit===lead);
+  if(follow.length&&lead!==trump)return follow;
+  if(!follow.length&&winner.seat%2===seat%2)return hand;
+  const cuts=follow.length?follow:hand.filter(card=>card.suit===trump);
+  if(!cuts.length)return hand;
+  const higher=cuts.filter(card=>strength(card,lead)>strength(winner.card,lead));
+  return higher.length?higher:cuts;
+}
+function label(card,node){
+  node.textContent=ranks[card.rank]+suits[card.suit];
+  node.className='playing'+(card.suit%2?' red':'');
+  node.setAttribute('aria-label',ranks[card.rank]+' de '+suitNames[card.suit]);
+}
+function render(message){
+  el('score').textContent='Toi et Nord '+scores[0]+' · Est et Ouest '+scores[1]+' · Plis '+completed+' / 8'+(trump===null?'':' · Atout '+suitNames[trump]);
+  el('status').textContent=message;
+  el('trumps').hidden=phase!=='trump';
+  el('next').hidden=phase!=='result';
+  el('trick').replaceChildren(...trick.map(({card,seat})=>{
+    const slot=document.createElement('div'),face=document.createElement('div');
+    slot.textContent=names[seat];label(card,face);slot.append(face);return slot;
+  }));
+  const legal=phase==='play'&&turn===0?permitted(hands[0],0):[];
+  el('hand').replaceChildren(...hands[0].map(card=>{
+    const button=document.createElement('button');
+    button.type='button';label(card,button);
+    button.disabled=!legal.includes(card);
+    button.onclick=()=>play(card);
+    return button;
+  }));
+}
+function schedule(){
+  const human=turn===0;
+  render(human?'À toi de jouer.':names[turn]+' joue…');
+  if(human){el('hand').querySelector('button:not(:disabled)')?.focus();return;}
+  timer=setTimeout(()=>{
+    const legal=permitted(hands[turn],turn);
+    const lead=trick[0]?.card.suit;
+    const card=[...legal].sort((a,b)=>strength(a,lead)-strength(b,lead))[0];
+    play(card);
+  },350);
+}
+function play(card){
+  if(phase!=='play'||!permitted(hands[turn],turn).includes(card))return;
+  hands[turn].splice(hands[turn].indexOf(card),1);
+  trick.push({card,seat:turn});
+  if(trick.length<4){turn=(turn+1)%4;schedule();return;}
+  leader=winning().seat;
+  completed++;
+  const value=trick.reduce((sum,{card})=>sum+(card.suit===trump?trumpPoints:plainPoints)[card.rank],0)+(completed===8?10:0);
+  scores[leader%2]+=value;
+  phase=completed===8?'done':'result';
+  const winner=scores[0]===scores[1]?'Égalité.':scores[0]>scores[1]?'Ton équipe gagne.':'L’équipe adverse gagne.';
+  render(names[leader]+' remporte le pli · '+value+' points.'+(phase==='done'?' Donne terminée. '+winner:''));
+  el(phase==='done'?'reset':'next').focus();
+}
+function reset(){
+  clearTimeout(timer);
+  const deck=shuffle(suits.flatMap((_,suit)=>ranks.map((_,rank)=>({suit,rank}))));
+  hands=Array.from({length:4},(_,seat)=>deck.slice(seat*8,seat*8+8).sort((a,b)=>a.suit-b.suit||a.rank-b.rank));
+  trump=null;turn=0;trick=[];scores=[0,0];completed=0;phase='trump';
+  render('Choisis la couleur d’atout.');
+}
+suits.forEach((suit,index)=>{
+  const button=document.createElement('button');button.type='button';button.textContent=suit+' '+suitNames[index];
+  button.onclick=()=>{if(phase==='trump'){trump=index;phase='play';schedule();}};
+  el('trumps').append(button);
+});
+el('next').onclick=()=>{if(phase==='result'){trick=[];turn=leader;phase='play';schedule();}};
+el('reset').onclick=reset;
+if(location.hash==='#formation')el('formation').open=true;
+reset();
+</script></body></html>

@@ -1,0 +1,18 @@
+name = "charlies-angel-tv-test"
+main = "cloudflare-entry.mjs"
+compatibility_date = "2026-12-04"
+workers_dev = true
+preview_urls = false
+
+[vars]
+TV_TEMPORARY_PROOF_UPLOADS = "disabled"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "charlies-angel-tv-test-db"
+database_id = "d282d080-aee0-4df1-b907-a91db0b26f4e"
+migrations_dir = "drizzle"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "charlies-angel-tv-test-media"

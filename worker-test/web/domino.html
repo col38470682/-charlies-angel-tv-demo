@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charlie’s Angel TV — Club Domino</title>
+<style>
+:root {color-scheme:dark;--gold:#f2ce86;--paper:#fff4d9;--green:#164b40;--muted:#b7c9c0;--line:#ffffff25}
+* {box-sizing:border-box}
+body {margin:0;background:#101b18;color:#f9f3e8;font:16px/1.45 system-ui,sans-serif}
+main {width:min(950px,100%);margin:auto;padding:clamp(16px,4vw,42px)}
+header {border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px}
+header .return-link {display:inline-block;color:var(--gold);margin-bottom:12px}
+header p {color:var(--gold);margin:0;font-weight:700}
+h1 {font:clamp(42px,8vw,74px)/1 Georgia,serif;margin:8px 0 0}
+h2,h3,p {margin-top:0}
+fieldset {border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px}
+legend {padding:0 7px;font-weight:bold}
+.settings,.actions,.hand,.reserve,.chain,.players {display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.settings {gap:14px 20px}
+label {display:grid;gap:4px}
+label:has(input) {display:flex;align-items:center}
+button,select {font:inherit;border:1px solid var(--line);border-radius:9px;background:#22362e;color:inherit;padding:9px 13px;min-height:44px}
+button {cursor:pointer}
+button:disabled {opacity:.42;cursor:default}
+button.primary {background:var(--gold);color:#241c10;border-color:transparent;font-weight:750}
+button:focus-visible,select:focus-visible,summary:focus-visible {outline:3px solid #fff0b7;outline-offset:3px}
+[hidden] {display:none!important}
+details {padding:13px 0 0;color:var(--muted)}
+summary {cursor:pointer;color:var(--gold)}
+details p {margin:8px 0 0}
+.players {margin:16px 0}
+.player {padding:7px 11px;border:1px solid var(--line);border-radius:9px;color:var(--muted)}
+.player.current {border-color:var(--gold);color:var(--gold)}
+.table {min-height:220px;padding:clamp(12px,3vw,24px);border-radius:19px;border:1px solid #89b89c55;background:radial-gradient(ellipse at 50% 35%,#236457,#103930)}
+.table h3,.panel h3 {margin-bottom:10px}
+.chain {margin-bottom:20px;min-height:44px}
+.panel {padding:17px 0;min-height:108px}
+.status {margin:14px 0;color:var(--gold);min-height:24px}
+.tile {display:inline-grid;grid-template-columns:1fr 1fr;place-items:center;min-width:64px;height:44px;padding:0;border:1px solid #e3bf7a;border-radius:7px;background:var(--paper);color:#20231a;box-shadow:0 3px 0 #0005}
+.tile span {display:grid;grid-template:repeat(3,4px)/repeat(3,4px);gap:2px;place-content:center;width:100%;height:100%}
+.tile span+span {border-left:1px solid #50452a65}
+.tile i {width:4px;height:4px;border-radius:50%;background:currentColor}
+.tile .blank {visibility:hidden}
+.back {min-width:44px;width:44px;display:inline-grid;place-content:center;background:#142e27;color:var(--gold);border-color:#a48b56;font-size:17px}
+.tile[aria-pressed=true] {outline:3px solid var(--gold);outline-offset:3px}
+.reserve {margin-bottom:4px}
+.shuffling .back {animation:roll .72s ease both;animation-delay:calc(var(--position)*7ms)}
+@keyframes roll {0% {transform:rotate(-25deg) translateY(-18px)} 48% {transform:rotate(21deg) translateY(13px)} 100% {transform:none}}
+@media (prefers-reduced-motion:reduce) {.shuffling .back {animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header><a class="return-link" href="/#espace-developpeur-jeux">Retour à l’espace développeur</a><p>Charlie’s Angel TV</p><h1>Club Domino</h1></header>
+<section id="setup" aria-label="Configuration">
+<form id="config">
+<fieldset>
+<legend>Nouvelle table</legend>
+<div class="settings">
+<label>Joueurs<select id="count"><option value="2">2 joueurs</option><option value="3">3 joueurs</option><option value="4">4 joueurs</option></select></label>
+<label>Variante<select id="variant"><option value="draw">Domino avec pioche</option><option value="block">Domino bloqué</option><option value="fives">Multiples de cinq</option></select></label>
+<label>Participants<select id="participants"><option value="bot">Moi et des robots</option><option value="local">À plusieurs sur cet appareil</option></select></label>
+<label id="team-option" hidden><input id="teams" type="checkbox"> Deux équipes de deux</label>
+</div>
+<details open id="rules-panel"><summary>Règles de la variante</summary><p id="rules"></p></details>
+</fieldset>
+<div class="actions"><button class="primary" type="submit">Commencer</button><button id="practice" type="button">S’entraîner</button></div>
+</form>
+</section>
+<section id="game" aria-label="Table de domino" hidden>
+<div class="actions"><button id="reset" type="button">Retour aux réglages</button><button id="again" type="button" hidden>Rejouer</button></div>
+<div class="players" id="players"></div>
+<p class="status" id="status" role="status"></p>
+<div class="table">
+<h3>Table</h3><div class="chain" id="chain"></div>
+<div id="pile" hidden><h3 id="pile-title"></h3><div class="reserve" id="reserve"></div></div>
+</div>
+<div class="panel">
+<button class="primary" id="reveal" type="button" hidden>Afficher ma main</button>
+<div id="private" hidden><h3 id="hand-title"></h3><div id="hand" class="hand"></div></div>
+</div>
+<div class="actions" id="moves"></div>
+</section>
+</main>
+<script>
+'use strict';
+const rules = {
+  draw: 'Pose une pièce qui correspond à une extrémité. Si tu es bloqué, prends une pièce face cachée à la fois. Passe ton tour si la pioche est vide.',
+  block: 'Pose une pièce qui correspond à une extrémité. Si aucune pièce ne convient, passe ton tour. Les pièces restantes sont écartées.',
+  fives: 'Joue avec pioche. Après chaque pose, additionne les deux extrémités du plateau. Un double exposé compte pour ses deux valeurs. Une somme positive multiple de 5 rapporte ce nombre de points.'
+};
+const pips = [[],[4],[2,6],[2,4,6],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const el = id => document.getElementById(id);
+const count = el('count');
+const variant = el('variant');
+let game;
+let timer;
+function shuffledTiles() {
+  const tiles = [];
+  for (let a = 0; a <= 6; a++) {
+    for (let b = a; b <= 6; b++) tiles.push({id:tiles.length, a, b});
+  }
+  for (let i = tiles.length - 1; i > 0; i--) {
+    const other = Math.floor(Math.random() * (i + 1));
+    [tiles[i],tiles[other]] = [tiles[other],tiles[i]];
+  }
+  return tiles;
+}
+function newGame(size, type, local, teams, practice = false) {
+  return {
+    size, type, local, teams, practice, phase:'shuffle', turn:0, starter:null,
+    stock:shuffledTiles(), hands:Array.from({length:size},() => []), chain:[],
+    scores:Array(teams ? 2 : size).fill(0), passes:0, revealed:!local,
+    selected:null, picked:false, winner:null, blocked:false, awarded:0
+  };
+}
+function handSize(g) { return g.size === 2 ? 7 : g.size === 3 ? 6 : 7; }
+function group(g, seat) { return g.teams ? seat % 2 : seat; }
+function points(tiles) { return tiles.reduce((total,tile) => total + tile.a + tile.b,0); }
+function validEnds(g, tile) {
+  if (!g.chain.length) return ['start'];
+  const ends = [];
+  const left = g.chain[0].a;
+  const right = g.chain.at(-1).b;
+  if (tile.a === left || tile.b === left) ends.push('left');
+  if (tile.a === right || tile.b === right) ends.push('right');
+  return ends;
+}
+function setTurn(g, seat) {
+  g.turn = seat;
+  g.revealed = !g.local;
+  g.selected = null;
+}
+function nextPick(g) {
+  g.picked = false;
+  if (g.hands.every(hand => hand.length === handSize(g))) {
+    g.phase = 'play';
+    const ranked = g.hands.map(hand => Math.max(...hand.map(tile => tile.a === tile.b ? 20 + tile.a : tile.a + tile.b)));
+    g.starter = ranked.indexOf(Math.max(...ranked));
+    setTurn(g,g.starter);
+  } else setTurn(g,(g.turn + 1) % g.size);
+}
+function deal(g, id) {
+  if (g.phase !== 'deal' || g.picked) return false;
+  const index = g.stock.findIndex(tile => tile.id === id);
+  if (index < 0) return false;
+  g.hands[g.turn].push(g.stock.splice(index,1)[0]);
+  if (isHuman(g)) g.picked = true;
+  else nextPick(g);
+  return true;
+}
+function canDraw(g) {
+  return g.phase === 'play' && g.type !== 'block' && g.stock.length > 0 &&
+    !g.hands[g.turn].some(tile => validEnds(g,tile).length);
+}
+function draw(g,id) {
+  if (!canDraw(g)) return false;
+  const index = g.stock.findIndex(tile => tile.id === id);
+  if (index < 0) return false;
+  g.hands[g.turn].push(g.stock.splice(index,1)[0]);
+  return true;
+}
+function exposedSum(chain) {
+  const left = chain[0];
+  const right = chain.at(-1);
+  if (chain.length === 1) return left.a + left.b;
+  return (left.a === left.b ? 2*left.a : left.a) + (right.a === right.b ? 2*right.b : right.b);
+}
+function finish(g, emptySeat = null) {
+  const remaining = g.scores.map(() => 0);
+  g.hands.forEach((hand,seat) => { remaining[group(g,seat)] += points(hand); });
+  const lowest = Math.min(...remaining);
+  const leaders = remaining.map((total,i) => total === lowest ? i : -1).filter(i => i >= 0);
+  const roundWinner = emptySeat === null ? (leaders.length === 1 ? leaders[0] : null) : group(g,emptySeat);
+  if (g.type !== 'fives' && roundWinner !== null) {
+    g.scores[roundWinner] = remaining.reduce((total,value,i) => total + (i === roundWinner ? 0 : value),0);
+  }
+  if (g.type === 'fives') {
+    const highest = Math.max(...g.scores);
+    const best = g.scores.map((score,i) => score === highest ? i : -1).filter(i => i >= 0);
+    g.winner = best.length === 1 ? best[0] : null;
+  } else g.winner = roundWinner;
+  g.blocked = emptySeat === null;
+  g.phase = 'done';
+}
+function play(g,id,end) {
+  if (g.phase !== 'play') return false;
+  const hand = g.hands[g.turn];
+  const index = hand.findIndex(tile => tile.id === id);
+  if (index < 0 || !validEnds(g,hand[index]).includes(end)) return false;
+  const [tile] = hand.splice(index,1);
+  if (end === 'start') g.chain.push(tile);
+  if (end === 'left') g.chain.unshift(tile.b === g.chain[0].a ? tile : {...tile,a:tile.b,b:tile.a});
+  if (end === 'right') g.chain.push(tile.a === g.chain.at(-1).b ? tile : {...tile,a:tile.b,b:tile.a});
+  g.passes = 0;
+  const sum = exposedSum(g.chain);
+  g.awarded = g.type === 'fives' && sum % 5 === 0 ? sum : 0;
+  g.scores[group(g,g.turn)] += g.awarded;
+  if (!hand.length) finish(g,g.turn);
+  else setTurn(g,(g.turn + 1) % g.size);
+  return true;
+}
+function pass(g) {
+  if (g.phase !== 'play' || canDraw(g) || g.hands[g.turn].some(tile => validEnds(g,tile).length)) return false;
+  g.passes++;
+  g.awarded = 0;
+  if (g.passes === g.size) finish(g);
+  else setTurn(g,(g.turn + 1) % g.size);
+  return true;
+}
+function isHuman(g) { return g.local || g.turn === 0; }
+function playerName(g,seat) { return g.local ? 'Joueur ' + (seat+1) : seat === 0 ? 'Toi' : 'Robot ' + seat; }
+function groupName(g,index) { return g.teams ? 'Équipe ' + (index+1) : playerName(g,index); }
+function button(label, action, className = '') {
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.textContent = label;
+  node.className = className;
+  node.onclick = action;
+  return node;
+}
+function domino(tile,action,selected = false) {
+  const node = action ? button('',action,'tile') : document.createElement('div');
+  node.className = 'tile';
+  node.setAttribute('aria-label',tile.a + '–' + tile.b);
+  if (action) node.setAttribute('aria-pressed',String(selected));
+  else node.setAttribute('role','img');
+  for (const value of [tile.a,tile.b]) {
+    const half = document.createElement('span');
+    half.setAttribute('aria-hidden','true');
+    for (let i = 0; i < 9; i++) {
+      const pip = document.createElement('i');
+      if (!pips[value].includes(i)) pip.className = 'blank';
+      half.append(pip);
+    }
+    node.append(half);
+  }
+  return node;
+}
+function render() {
+  const g = game;
+  const human = isHuman(g);
+  const active = g.phase === 'deal' || g.phase === 'play';
+  const visible = active && human && g.revealed;
+  const dealing = g.phase === 'deal';
+  const drawing = canDraw(g);
+  el('players').replaceChildren(...g.hands.map((hand,seat) => {
+    const node = document.createElement('span');
+    node.className = 'player' + (active && seat === g.turn ? ' current' : '');
+    const team = g.teams ? ' · Équipe ' + (group(g,seat)+1) : '';
+    const score = g.type === 'fives' || g.phase === 'done' ? ' · ' + g.scores[group(g,seat)] + ' pts' : '';
+    node.textContent = playerName(g,seat) + team + ' · ' + hand.length + ' pièces' + score;
+    return node;
+  }));
+  el('chain').replaceChildren(...g.chain.map(tile => domino(tile)));
+  if (!g.chain.length) el('chain').textContent = 'Aucun domino posé';
+  const showPile = g.phase === 'shuffle' || dealing || (g.phase === 'play' && g.type !== 'block' && g.stock.length > 0);
+  el('pile').hidden = !showPile;
+  el('pile-title').textContent = g.phase === 'play' ? 'Pioche' : 'Dominos face cachée';
+  el('reserve').classList.toggle('shuffling',g.phase === 'shuffle');
+  el('reserve').replaceChildren(...(showPile ? g.stock.map((tile,i) => {
+    const node = button('◆',() => {
+      if (!isHuman(g) || !g.revealed) return;
+      if (dealing) deal(g,tile.id); else draw(g,tile.id);
+      update();
+    },'tile back');
+    node.setAttribute('aria-label','Pièce face cachée ' + (i+1));
+    node.style.setProperty('--position',i);
+    node.disabled = !visible || !(dealing || drawing) || g.picked;
+    return node;
+  }) : []));
+  el('reveal').hidden = !active || !human || g.revealed;
+  el('reveal').textContent = 'Afficher ma main · ' + playerName(g,g.turn);
+  el('private').hidden = !visible;
+  el('hand-title').textContent = 'Main de ' + (g.local ? playerName(g,g.turn) : 'ton joueur');
+  const moves = el('moves');
+  moves.replaceChildren();
+  if (visible && dealing && g.picked) {
+    moves.append(button('Continuer',() => {nextPick(g);update();},'primary'));
+  }
+  const shownHand = visible ? g.hands[g.turn] : [];
+  el('hand').replaceChildren(...shownHand.map(tile => {
+    const node = domino(tile,g.phase === 'play' ? () => {
+      g.selected = tile.id;
+      render();
+      el('hand').querySelector('[aria-pressed="true"]')?.focus();
+    } : null,g.selected === tile.id);
+    if (g.phase === 'play') node.disabled = !validEnds(g,tile).length;
+    return node;
+  }));
+  if (visible && g.phase === 'play') {
+    const selected = shownHand.find(tile => tile.id === g.selected);
+    if (selected) {
+      for (const end of validEnds(g,selected)) {
+        const label = {start:'Poser au centre',left:'Poser à gauche',right:'Poser à droite'}[end];
+        moves.append(button(label,() => {play(g,selected.id,end);update();},'primary'));
+      }
+    }
+    if (!drawing && !shownHand.some(tile => validEnds(g,tile).length)) {
+      moves.append(button('Passer',() => {pass(g);update();},'primary'));
+    }
+  }
+  el('again').hidden = g.phase !== 'done';
+  let status = '';
+  const who = playerName(g,g.turn);
+  if (g.phase === 'shuffle') status = 'Mélange des dominos…';
+  else if (g.phase === 'done') {
+    const outcome = g.winner === null ? 'Égalité' : g.winner === 0 && !g.teams && !g.local ?
+      'Tu gagnes' : groupName(g,g.winner) + ' gagne';
+    status = (g.blocked ? 'Table bloquée. ' : 'Manche terminée. ') + outcome + '.';
+  } else if (!human) status = who + (dealing ? ' choisit une pièce…' : ' joue…');
+  else if (!g.revealed) status = who + ' · Prends l’appareil et affiche ta main.';
+  else if (dealing) status = (g.picked ? 'Domino ajouté à ta main' : 'Choisis une pièce face cachée') +
+    ' · ' + shownHand.length + '/' + handSize(g);
+  else if (drawing) status = 'Aucun domino jouable. Choisis une pièce dans la pioche.';
+  else if (!shownHand.some(tile => validEnds(g,tile).length)) status = 'Aucun domino jouable. Passe ton tour.';
+  else status = who + ' · Choisis un domino à poser.';
+  if (g.practice && active) status = 'Entraînement · ' + status;
+  if (g.awarded && g.phase === 'play') status += ' Dernière pose : +' + g.awarded + ' pts.';
+  el('status').textContent = status;
+}
+function update() {
+  clearTimeout(timer);
+  render();
+  const g = game;
+  if (g.phase === 'shuffle') {
+    timer = setTimeout(() => {g.phase = 'deal';update();},900);
+    return;
+  }
+  if (g.phase === 'done' || isHuman(g)) return;
+  timer = setTimeout(() => {
+    const randomStock = () => g.stock[Math.floor(Math.random() * g.stock.length)].id;
+    if (g.phase === 'deal') deal(g,randomStock());
+    else {
+      const playable = g.hands[g.turn].filter(tile => validEnds(g,tile).length);
+      const tile = playable.sort((a,b) => b.a+b.b-a.a-a.b)[0];
+      if (tile) play(g,tile.id,validEnds(g,tile)[0]);
+      else if (canDraw(g)) draw(g,randomStock());
+      else pass(g);
+    }
+    update();
+  },g.phase === 'deal' ? 220 : 650);
+}
+function settings() {
+  el('team-option').hidden = Number(count.value) !== 4;
+  el('rules').textContent = rules[variant.value] + ' ' +
+    (variant.value === 'fives' ? 'Le score des poses décide du résultat.' :
+    'La première main vide gagne. Si la table se bloque, le plus petit total de points restant décide. Le gagnant marque les points restants des adversaires.');
+}
+function start(practice) {
+  const size = Number(count.value);
+  game = newGame(size,variant.value,!practice && el('participants').value === 'local',size === 4 && el('teams').checked,practice);
+  el('setup').hidden = true;
+  el('game').hidden = false;
+  update();
+}
+count.onchange = variant.onchange = settings;
+el('config').onsubmit = event => {event.preventDefault();start(false);};
+el('practice').onclick = () => start(true);
+el('again').onclick = () => start(game.practice);
+el('reveal').onclick = () => {
+  game.revealed = true;
+  render();
+  const focusTarget = game.phase === 'deal' || canDraw(game) ? el('reserve') : el('hand');
+  (focusTarget.querySelector('button:not(:disabled)') || el('moves').querySelector('button'))?.focus();
+};
+el('reset').onclick = () => {
+  clearTimeout(timer);
+  el('game').hidden = true;
+  el('setup').hidden = false;
+  count.focus();
+};
+const preset = new URLSearchParams(location.search).get('variante');
+if (Object.hasOwn(rules,preset)) variant.value = preset;
+settings();
+</script>
+</body>
+</html>

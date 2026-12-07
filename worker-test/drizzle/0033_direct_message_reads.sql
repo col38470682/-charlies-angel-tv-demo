@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS direct_message_reads (
+  message_id TEXT PRIMARY KEY NOT NULL REFERENCES messages(id) ON DELETE CASCADE
+);

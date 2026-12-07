@@ -1,0 +1,13 @@
+[
+  ["announcement","Annonce ou publicité"],
+  ["word_of_mouth","Bouche-à-oreille"],
+  ["friend","Recommandation d’un ami ou d’une amie"],
+  ["school","École ou université"],
+  ["app_store","App Store (iPhone ou iPad)"],
+  ["google_play","Google Play (Android)"],
+  ["social","Réseaux sociaux"],
+  ["search","Recherche sur Internet"],
+  ["creator","Créateur ou créatrice de contenu"],
+  ["event","Événement ou association"],
+  ["other","Autre"]
+]

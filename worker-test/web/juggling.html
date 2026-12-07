@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jongles au pied — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#151d2c;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,650px);margin:28px auto 46px}
+a,summary,header p{color:var(--gold)}
+header p{margin:20px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 22px}
+.card{padding:18px;margin-bottom:14px;border:1px solid var(--border);border-radius:16px;background:#243348}
+h2{margin-top:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#354c67;color:inherit;padding:8px 13px;font:inherit;cursor:pointer}
+.primary{background:var(--gold);color:#251c0c;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#count{display:block;font:clamp(44px,12vw,76px)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-bottom:12px}
+#best{font-weight:700}
+#status{margin-bottom:0;color:#d8e2ef}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#jeux-reels">Retour aux jeux réels</a><p>Charlie’s Angel TV</p><h1>Jongles au pied</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<ol>
+<li>Prépare un volant souple et dégage l’espace autour de toi. En appel vidéo, cadre les pieds et la trajectoire du volant. Utilisez le même type de volant pour comparer les résultats.</li>
+<li>Lâche le volant et garde-le en l’air avec le pied. L’animateur compte une touche chaque fois que le pied renvoie le volant en l’air. Le lâcher de la main vaut zéro touche.</li>
+<li>La série s’arrête quand le volant touche le sol, est attrapé ou touche autre chose que le pied. Tu as trois séries. Le plus grand nombre de touches consécutives est ton score.</li>
+</ol>
+</details>
+<section class="card" aria-labelledby="title">
+<h2 id="title">Manche de trois séries</h2>
+<output id="count" aria-label="Touches de la série" aria-live="off">0</output>
+<p id="best">Meilleure série · —</p>
+<ol id="results" aria-label="Résultats des séries"></ol>
+<div class="actions">
+<button class="primary" id="start" type="button">Démarrer la série</button>
+<button class="primary" id="add" type="button" hidden>+1 touche</button>
+<button id="subtract" type="button" hidden disabled>Retirer une touche</button>
+<button id="stop" type="button" hidden>Terminer la série</button>
+<button id="undo" type="button" hidden>Annuler le dernier résultat</button>
+<button id="reset" type="button" hidden>Nouvelle manche</button>
+</div>
+<p id="status" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const limit=3;
+const results=[];
+let count=0,running=false;
+const label=n=>n+(n===1?' touche':' touches');
+function render(message){
+  const complete=results.length===limit;
+  el('count').value=String(count);
+  el('best').textContent='Meilleure série · '+(results.length?label(Math.max(...results)):'—');
+  el('start').hidden=running||complete;
+  el('add').hidden=el('subtract').hidden=el('stop').hidden=!running;
+  el('subtract').disabled=count===0;
+  el('undo').hidden=running||!results.length;
+  el('reset').hidden=!complete;
+  el('results').replaceChildren(...results.map(value=>{
+    const item=document.createElement('li');
+    item.textContent=label(value);
+    return item;
+  }));
+  el('status').textContent=message;
+}
+function updateCount(change){
+  if(!running)return;
+  count=Math.max(0,count+change);
+  el('count').value=String(count);
+  el('subtract').disabled=count===0;
+  if(!count)el('add').focus();
+}
+el('start').onclick=()=>{
+  if(running||results.length===limit)return;
+  running=true;count=0;
+  render('Série '+(results.length+1)+' en cours.');
+  el('add').focus();
+};
+el('add').onclick=()=>updateCount(1);
+el('subtract').onclick=()=>updateCount(-1);
+el('stop').onclick=()=>{
+  if(!running)return;
+  running=false;results.push(count);
+  const complete=results.length===limit;
+  render(complete?'Manche terminée. Meilleure série '+label(Math.max(...results))+'.':'Série enregistrée. Prépare la suivante.');
+  el(complete?'reset':'start').focus();
+};
+el('undo').onclick=()=>{
+  if(running||!results.length)return;
+  results.pop();count=results.at(-1)??0;
+  render('Dernier résultat annulé.');
+  el('start').focus();
+};
+el('reset').onclick=()=>{
+  if(running||results.length!==limit)return;
+  results.length=0;count=0;
+  render('Prêt pour la première série.');
+  el('start').focus();
+};
+if(location.hash==='#formation')el('formation').open=true;
+render('Prêt pour la première série.');
+</script>
+</body>
+</html>

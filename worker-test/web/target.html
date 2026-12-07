@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cible renversée — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--muted:#c5d8d0;--border:#ffffff35}
+*{box-sizing:border-box}
+body{margin:0;background:#101e1a;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,680px);margin:28px auto 48px}
+a,summary{color:var(--gold)}
+header p{margin:20px 0 0;color:var(--gold)}
+h1{font:clamp(37px,8vw,64px)/1 Georgia,serif;margin:8px 0 22px}
+h2{margin:0 0 12px}
+.card{border:1px solid var(--border);border-radius:16px;background:#1b3128;padding:18px;margin-bottom:14px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#2a463a;color:inherit;padding:8px 14px;font:inherit;cursor:pointer}
+button.primary{background:var(--gold);color:#251c0c;font-weight:700}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.stats{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted)}
+.stats p{flex:1;margin-top:0}
+.stats span{display:block;color:#fff5e4;font:42px/1.2 Georgia,serif}
+#status{margin-bottom:0;color:var(--muted)}
+details li+li{margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#jeux-reels">Retour aux jeux réels</a><p>Charlie’s Angel TV</p><h1>Cible renversée</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<ol>
+<li>Pose un gobelet vide en papier ou en plastique sur une table. Prépare une boule de papier et marque une ligne à deux mètres.</li>
+<li>Depuis la ligne, fais un lancer d’essai. Pour un challenge vidéo, cadre la cible et la ligne. Chaque joueur utilise la même distance et le même type de matériel.</li>
+<li>Fais dix lancers. Valide un point chaque fois que le gobelet tombe à cause du lancer. Remets le gobelet en place avant l’essai suivant.</li>
+<li>À distance, jouez chacun chez vous pendant un appel vidéo. L’animateur peut saisir chaque lancer et relever le score final de chacun. Le score le plus élevé gagne. Une égalité reste une égalité.</li>
+</ol>
+</details>
+<section class="card" aria-labelledby="round-title">
+<h2 id="round-title">Manche de dix lancers</h2>
+<div class="stats">
+<p>Score<span id="score">0 / 10</span></p>
+<p>Essais effectués<span id="attempts">0 / 10</span></p>
+</div>
+<div class="actions">
+<button class="primary" id="hit" type="button">Cible renversée</button>
+<button id="miss" type="button">Lancer manqué</button>
+<button id="undo" type="button" disabled>Annuler le dernier lancer</button>
+<button id="reset" type="button" disabled>Nouvelle manche</button>
+</div>
+<p id="status" role="status">Prêt pour le premier lancer.</p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const limit=10;
+const attempts=[];
+function render(){
+  const points=attempts.filter(Boolean).length;
+  const complete=attempts.length===limit;
+  el('score').textContent=points+' / '+limit;
+  el('attempts').textContent=attempts.length+' / '+limit;
+  el('hit').disabled=el('miss').disabled=complete;
+  el('undo').disabled=attempts.length===0;
+  el('reset').disabled=!complete;
+  const status=complete?'Manche terminée. Score final '+points+' sur '+limit+'.':
+    attempts.length?'Lancer suivant '+(attempts.length+1)+' sur '+limit+'.':'Prêt pour le premier lancer.';
+  el('status').textContent=status;
+}
+function record(hit){
+  if(attempts.length===limit)return;
+  attempts.push(hit);
+  render();
+  if(attempts.length===limit)el('reset').focus();
+}
+el('hit').onclick=()=>record(true);
+el('miss').onclick=()=>record(false);
+el('undo').onclick=()=>{
+  if(!attempts.length)return;
+  attempts.pop();
+  render();
+  if(!attempts.length)el('hit').focus();
+};
+el('reset').onclick=()=>{
+  if(attempts.length!==limit)return;
+  attempts.length=0;
+  render();
+  el('hit').focus();
+};
+if(location.hash==='#formation')el('formation').open=true;
+</script>
+</body>
+</html>

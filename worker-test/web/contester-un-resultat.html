@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contester un résultat — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff38}
+*{box-sizing:border-box}body{margin:0;background:#151f2e;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 26px,680px);margin:24px auto 44px}a{color:var(--gold)}
+h1{font:clamp(35px,7vw,60px)/1 Georgia,serif;margin:14px 0 20px}
+.card{margin:0 0 14px;padding:16px;border:1px solid var(--border);border-radius:12px;background:#243348}
+.field{display:grid;gap:4px;margin-bottom:12px}
+input,textarea,button{min-height:44px;color:inherit;background:#344f69;border:1px solid #fff6;border-radius:8px;padding:7px 10px;font:inherit}
+textarea{width:100%;resize:vertical}
+button{cursor:pointer}button.primary{background:var(--gold);color:#21180b;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="/#resultats-et-recours">Retour aux résultats et recours</a>
+<h1>Contester un résultat</h1>
+<p>Prépare un brouillon à remettre à la personne chargée du recours. La transmission depuis le prototype reste à intégrer.</p>
+<form class="card" id="appeal">
+<label class="field">Référence ou nom de l’événement <input id="event" required maxlength="100"></label>
+<label class="field">Résultat contesté <input id="result" required maxlength="180" placeholder="Ex. Manche 2, score affiché de 18"></label>
+<label class="field">Pourquoi demandes-tu une révision ? <textarea id="reason" rows="4" required maxlength="1000"></textarea></label>
+<label class="field">Éléments à examiner (facultatif) <textarea id="evidence" rows="2" maxlength="500" placeholder="Ex. Vidéo de la manche à 04 min 32 s"></textarea></label>
+<button class="primary" type="submit">Préparer mon brouillon</button>
+</form>
+<section class="card" id="draft-card" aria-labelledby="draft-title" hidden>
+<h2 id="draft-title">Brouillon du recours</h2>
+<label class="field">Texte à transmettre <textarea id="draft" readonly rows="9"></textarea></label>
+<button id="select-draft" type="button">Sélectionner le texte</button>
+</section>
+<p id="status" role="status"></p>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const fields=[
+  ['event','Événement'],
+  ['result','Résultat contesté'],
+  ['reason','Motif'],
+  ['evidence','Éléments à examiner']
+];
+el('appeal').onsubmit=event=>{
+  event.preventDefault();
+  const values=fields.map(([id,label])=>({input:el(id),label,value:el(id).value.trim()}));
+  const blank=values.find(({input,value})=>input.required&&!value);
+  if(blank){
+    el('status').textContent='Complète le champ « '+blank.label+' ».';
+    blank.input.focus();
+    return;
+  }
+  el('draft').value=values.filter(({value})=>value).map(({label,value})=>label+' : '+value).join('\n\n');
+  el('draft-card').hidden=false;
+  el('status').textContent='Ton brouillon est prêt à copier.';
+  el('draft').focus();
+};
+el('appeal').oninput=()=>{
+  el('draft-card').hidden=true;
+  el('draft').value='';
+  el('status').textContent='';
+};
+el('select-draft').onclick=()=>{el('draft').focus();el('draft').select();};
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duel à deux choix — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--muted:#c9d5df}
+*{box-sizing:border-box}
+body{margin:0;background:#101923;color:#fff6ea;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,680px);margin:28px auto 48px}
+a,summary{color:var(--gold)}
+h1{font:clamp(37px,8vw,64px)/1 Georgia,serif;margin:8px 0 22px}
+h2{margin-top:0}
+header p{margin:20px 0 0;color:var(--gold)}
+.card{border:1px solid #ffffff30;border-radius:16px;background:#1a2a3a;padding:18px;margin-bottom:14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{min-height:44px;border:1px solid #ffffff4a;border-radius:10px;background:#2b4055;color:inherit;padding:9px 14px;font:inherit;cursor:pointer}
+button.primary{background:var(--gold);color:#261c0d;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#score{color:var(--muted)}
+#pairs{white-space:pre-line}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Duel à deux choix</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<ol>
+<li>Chaque joueur choisit deux signes en secret. Les deux signes peuvent être identiques.</li>
+<li>Les paires sont révélées. Chacun choisit le signe qu’il garde, sans voir le dernier choix de l’autre.</li>
+<li>Pierre bat ciseaux, ciseaux bat papier et papier bat pierre. Une égalité ne donne aucun point. Le premier à trois points gagne.</li>
+</ol>
+<p>En mode local, passe l’écran à l’autre joueur quand l’application l’indique. Le mode contre le robot sert aussi à s’entraîner.</p>
+</details>
+<section class="card" id="setup">
+<h2>Adversaire</h2>
+<div class="actions">
+<button class="primary" id="bot">Jouer contre le robot</button>
+<button id="local">Deux joueurs sur cet appareil</button>
+</div>
+</section>
+<section class="card" id="game" hidden aria-labelledby="heading">
+<h2 id="heading" tabindex="-1">Manche <span id="round"></span></h2>
+<p id="score"></p>
+<p id="pairs" hidden></p>
+<p id="status" role="status"></p>
+<div class="actions" id="choices"></div>
+<div class="actions" style="margin-top:12px">
+<button class="primary" id="continue" hidden></button>
+<button id="back">Changer d’adversaire</button>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const names=['Pierre','Papier','Ciseaux'];
+const el=id=>document.getElementById(id);
+let duel;
+function newDuel(local){
+  return {local,round:1,scores:[0,0],pairs:[[],[]],kept:[null,null],phase:'pick',seat:0,covered:false};
+}
+function name(seat){return duel.local?'Joueur '+(seat+1):seat===0?'Toi':'Robot';}
+function randomSign(){return Math.floor(Math.random()*3);}
+function start(local){
+  duel=newDuel(local);
+  if(!local)duel.pairs[1]=[randomSign(),randomSign()];
+  el('setup').hidden=true;
+  el('game').hidden=false;
+  render();
+  el('heading').focus();
+}
+function winnerOf(a,b){return a===b?null:(a-b+3)%3===1?0:1;}
+function resolve(){
+  duel.winner=winnerOf(...duel.kept);
+  if(duel.winner!==null)duel.scores[duel.winner]++;
+  duel.phase='result';
+}
+function choose(value){
+  const {phase,seat,local}=duel;
+  if(duel.covered)return;
+  if(phase==='pick'){
+    duel.pairs[seat].push(value);
+    if(duel.pairs[seat].length===2){
+      if(local&&seat===0){duel.seat=1;duel.covered=true;}
+      else {
+        duel.phase='keep';
+        duel.seat=0;
+        duel.covered=local;
+        if(!local)duel.kept[1]=duel.pairs[1][Math.floor(Math.random()*2)];
+      }
+    }
+  }else if(phase==='keep'){
+    duel.kept[seat]=value;
+    if(local&&seat===0){duel.seat=1;duel.covered=true;}
+    else resolve();
+  }
+  render();
+  focusAction();
+}
+function focusAction(){(el('choices').querySelector('button')||(!el('continue').hidden?el('continue'):el('heading'))).focus();}
+function onContinue(){
+  if(duel.covered){
+    duel.covered=false;
+  }else if(duel.scores.includes(3)){
+    return start(duel.local);
+  }else {
+    duel.round++;
+    duel.pairs=[[],duel.local?[]:[randomSign(),randomSign()]];
+    duel.kept=[null,null];
+    duel.phase='pick';
+    duel.seat=0;
+    duel.covered=duel.local;
+  }
+  render();
+  focusAction();
+}
+function render(){
+  const {round,phase,seat,covered,pairs,scores,kept}=duel;
+  el('round').textContent=round;
+  el('score').textContent=scores.map((n,i)=>name(i)+' '+n).join(' · ');
+  el('pairs').hidden=covered||phase==='pick';
+  el('pairs').textContent=el('pairs').hidden?'':pairs.map((pair,i)=>name(i)+' · '+pair.map(sign=>names[sign]).join(' + ')).join('\n');
+  const choices=el('choices');
+  const next=el('continue');
+  choices.replaceChildren();
+  next.hidden=true;
+  let status;
+  if(covered){
+    status='Passe l’écran à '+name(seat)+'.';
+    next.textContent='Continuer';
+    next.hidden=false;
+  }else if(phase==='result'){
+    const signs=kept.map((sign,i)=>name(i)+' garde '+names[sign]).join(' · ');
+    const matchWinner=scores.indexOf(3);
+    status=signs+'. '+(duel.winner===null?'Égalité.':name(duel.winner)+' remporte le point.');
+    if(matchWinner>=0)status+=' Victoire · '+name(matchWinner)+'.';
+    next.textContent=matchWinner>=0?'Rejouer':'Manche suivante';
+    next.hidden=false;
+  }else {
+    const picked=pairs[seat];
+    status=phase==='pick'?(picked.length?'Premier signe · '+names[picked[0]]+'. Choisis le second.':name(seat)+' · Choisis le premier signe.'):'Garde un de tes deux signes.';
+    const values=phase==='pick'?[0,1,2]:[...new Set(picked)];
+    for(const value of values){
+      const button=document.createElement('button');
+      button.textContent=names[value];
+      button.onclick=()=>choose(value);
+      choices.append(button);
+    }
+  }
+  el('status').textContent=status;
+}
+el('bot').onclick=()=>start(false);
+el('local').onclick=()=>start(true);
+el('continue').onclick=onContinue;
+el('back').onclick=()=>{
+  el('game').hidden=true;
+  el('setup').hidden=false;
+  el('bot').focus();
+};
+if(location.hash==='#formation')el('formation').open=true;
+</script>
+</body>
+</html>

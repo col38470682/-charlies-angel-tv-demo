@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capture de zone — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f7d389;--border:#ffffff38}
+*{box-sizing:border-box}body{margin:0;background:#111b25;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 28px,670px);margin:24px auto 42px}
+a,summary,header p{color:var(--gold)}header p{margin:18px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 21px}
+.card{padding:15px;margin-bottom:13px;border:1px solid var(--border);border-radius:16px;background:#1c2d3e}
+.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+button,select{min-height:44px;border:1px solid var(--border);border-radius:8px;background:#30485b;color:inherit;padding:8px 12px;font:inherit}
+button{cursor:pointer;touch-action:manipulation}button:disabled{cursor:default}
+.primary{background:var(--gold);color:#271d0c;font-weight:700}
+:focus-visible{outline:3px solid #fff4d0;outline-offset:2px}
+#board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-width:410px;margin:14px auto}
+.cell{aspect-ratio:1;padding:0;font-weight:750;font-size:clamp(13px,4vw,21px)}
+.cell[data-zone=true]{border:2px solid var(--gold)}
+.cell[data-team="0"]{background:#115f54}.cell[data-team="1"]{background:#773c56}
+.cell[data-legal=true]{box-shadow:inset 0 0 0 2px #fff5e4}
+.cell[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:1px}
+#status{min-height:48px;margin-bottom:0}#score{font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Capture de zone</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>Chaque équipe contrôle trois pions. À ton tour, choisis un pion et déplace-le d’une case en ligne droite. Si la case contient un adversaire, les deux pions échangent leurs places.</p>
+<p>Place tes pions sur les zones dorées. Chaque pion qui y reste pendant le tour adverse complet rapporte un point. Tant qu’il tient la zone, il marque à nouveau après chaque tour adverse. Après douze tours par équipe, le meilleur score gagne. Les scores égaux donnent un match nul.</p>
+</details>
+<section class="card" aria-label="Partie de capture de zone">
+<div class="controls"><label for="mode">Adversaire</label>
+<select id="mode"><option value="local">Deux équipes sur cet appareil</option><option value="bot">Entraînement contre le robot</option></select>
+<button class="primary" id="start" type="button">Commencer</button></div>
+<p id="score"></p>
+<div id="board" role="group" aria-label="Plateau de cinq lignes et cinq colonnes"></div>
+<p id="status" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const mode=el('mode');
+const targets=[10,12,14];
+const teams=['Jade','Prune'];
+const maxMoves=24;
+const cells=[];
+let pieces,turn,moves,scores,selected,phase,timer;
+function adjacent(a,b){
+  return Math.abs(Math.floor(a/5)-Math.floor(b/5))+Math.abs(a%5-b%5)===1;
+}
+function occupant(tile){return pieces.findIndex(position=>position===tile);}
+function legal(piece,destination){
+  const there=occupant(destination);
+  return Math.floor(piece/3)===turn&&adjacent(pieces[piece],destination)&&(there<0||Math.floor(there/3)!==turn);
+}
+function render(message){
+  const botTurn=phase==='play'&&mode.value==='bot'&&turn===1;
+  el('start').textContent=phase==='ready'?'Commencer':phase==='done'?'Rejouer':'Recommencer';
+  mode.disabled=phase==='play';
+  el('score').textContent='Jade '+scores[0]+' · Prune '+scores[1]+' · Tours '+moves+' / '+maxMoves;
+  cells.forEach((cell,i)=>{
+    const piece=occupant(i);
+    const side=piece<0?null:Math.floor(piece/3);
+    const zone=targets.includes(i);
+    cell.textContent=piece<0?(zone?'◆':''):(side===0?'J':'P')+(piece%3+1);
+    cell.dataset.zone=String(zone);
+    cell.dataset.team=side===null?'':String(side);
+    cell.dataset.legal=String(selected!==null&&legal(selected,i));
+    cell.setAttribute('aria-pressed',String(selected!==null&&piece===selected));
+    cell.setAttribute('aria-label','Case '+('ABCDE'[Math.floor(i/5)])+(i%5+1)+(zone?' · zone dorée':'')+(side===null?'':' · '+teams[side]+' '+(piece%3+1)));
+    cell.disabled=phase!=='play'||botTurn;
+  });
+  el('status').textContent=message;
+}
+function reset(play=false){
+  clearTimeout(timer);
+  pieces=[21,22,23,1,2,3];
+  turn=moves=0;scores=[0,0];selected=null;
+  phase=play?'play':'ready';
+  render(play?'Jade, choisis un pion.':'Choisis un adversaire puis commence.');
+}
+function move(piece,destination){
+  if(phase!=='play'||!legal(piece,destination))return;
+  const opponent=1-turn;
+  const before=pieces.slice(opponent*3,opponent*3+3);
+  const displaced=occupant(destination);
+  if(displaced>=0)pieces[displaced]=pieces[piece];
+  pieces[piece]=destination;
+  const gain=before.filter((tile,i)=>targets.includes(tile)&&pieces[opponent*3+i]===tile).length;
+  if(moves>0)scores[opponent]+=gain;
+  moves++;
+  selected=null;
+  turn=opponent;
+  const recap=gain&&moves>1?teams[opponent]+' marque '+gain+(gain===1?' point. ':' points. '):'';
+  if(moves===maxMoves){
+    phase='done';
+    const winner=scores[0]===scores[1]?'Match nul.':teams[scores[0]>scores[1]?0:1]+' gagne.';
+    render(recap+winner);
+    return;
+  }
+  render(recap+teams[turn]+(mode.value==='bot'&&turn===1?' prépare son coup.':', choisis un pion.'));
+  if(mode.value==='bot'&&turn===1)timer=setTimeout(robotMove,450);
+}
+function robotMove(){
+  let best;
+  for(let piece=3;piece<6;piece++){
+    for(let tile=0;tile<25;tile++){
+      if(!legal(piece,tile))continue;
+      const rank=(targets.includes(tile)?4:0)+(targets.includes(tile)&&occupant(tile)>=0?5:0)-
+        (targets.includes(pieces[piece])?4:0)-Math.min(...targets.map(zone=>Math.abs(Math.floor(tile/5)-Math.floor(zone/5))+Math.abs(tile%5-zone%5)));
+      if(!best||rank>best.rank)best={piece,tile,rank};
+    }
+  }
+  if(best)move(best.piece,best.tile);
+}
+function choose(tile){
+  if(phase!=='play'||(mode.value==='bot'&&turn===1))return;
+  const piece=occupant(tile);
+  if(piece>=0&&Math.floor(piece/3)===turn){
+    selected=selected===piece?null:piece;
+    render(selected===null?teams[turn]+', choisis un pion.':'Choisis une case voisine encadrée.');
+  }else if(selected!==null&&legal(selected,tile))move(selected,tile);
+}
+for(let i=0;i<25;i++){
+  const cell=document.createElement('button');
+  cell.type='button';cell.className='cell';cell.onclick=()=>choose(i);
+  cells.push(cell);el('board').append(cell);
+}
+el('start').onclick=()=>{reset(true);cells[pieces[0]].focus();};
+mode.onchange=()=>reset();
+if(location.hash==='#formation')el('formation').open=true;
+reset();
+</script>
+</body>
+</html>

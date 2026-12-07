@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stop chrono — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff35}
+*{box-sizing:border-box}
+body{margin:0;background:#101923;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,650px);margin:28px auto 48px}
+a,summary,header p{color:var(--gold)}header p{margin:20px 0 0}
+h1{font:clamp(40px,9vw,67px)/1 Georgia,serif;margin:8px 0 22px}
+.card{border:1px solid var(--border);background:#192938;border-radius:16px;padding:18px;margin-bottom:14px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button,select{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#2b4357;color:inherit;padding:8px 14px;font:inherit}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--gold);color:#251c0c;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#signal{text-align:center;background:#253849;padding:18px;margin:16px 0;border-radius:12px;font-weight:800;font-size:32px}
+#signal[data-phase=go]{background:#075c40}#signal[data-phase=stop]{background:#7e2f3a}
+#tap{width:100%;min-height:84px;font-size:24px}
+#followup{margin-bottom:0;color:#cbd6df}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a id="return" href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Stop chrono</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>Une manche comprend six cycles JOUE puis STOP. Tu marques un point par cycle si tu effectues une action pendant JOUE et évites toute action pendant STOP.</p>
+<p><strong>Tactile.</strong> Touche le bouton Action pendant JOUE. Laisse-le tranquille jusqu’au signal suivant. Les durées varient d’un cycle à l’autre.</p>
+<p><strong>En appel vidéo.</strong> Le joueur lève puis baisse la main en position assise pendant JOUE. L’animateur annonce les signaux en direct et note les mouvements observés. Utilisez la même connexion d’appel et les mêmes règles pour comparer les scores.</p>
+</details>
+<section class="card" aria-label="Manche">
+<label for="mode">Mode</label>
+<select id="mode"><option value="tactile">Tactile</option><option value="video">Avec animateur en appel vidéo</option></select>
+<p id="signal" role="status">Prêt</p>
+<p id="score">Score 0 sur 6</p>
+<div class="actions">
+<button class="primary" id="start" type="button">Démarrer</button>
+<button id="tap" type="button" hidden>Action</button>
+<button id="movement" type="button" hidden>Mouvement validé</button>
+<button id="fault" type="button" hidden>Mouvement pendant STOP</button>
+<button id="next" type="button" hidden>Donner le signal STOP</button>
+</div>
+<p id="followup"></p>
+</section>
+</main>
+<script>
+'use strict';
+const max=6;
+const el=id=>document.getElementById(id);
+const mode=el('mode');
+const start=el('start');
+const tap=el('tap');
+const movement=el('movement');
+const fault=el('fault');
+const next=el('next');
+const signal=el('signal');
+let phase='ready';
+let cycle=0;
+let score=0;
+let acted=false;
+let movedOnStop=false;
+let timer;
+let deadline=0;
+function render(){
+  const running=phase==='go'||phase==='stop';
+  const video=mode.value==='video';
+  mode.disabled=running;
+  start.hidden=running;
+  start.textContent=phase==='done'?'Rejouer':'Démarrer';
+  tap.hidden=!running||video;
+  next.hidden=!running||!video;
+  movement.hidden=!video||phase!=='go';
+  movement.disabled=acted;
+  fault.hidden=!video||phase!=='stop';
+  fault.disabled=movedOnStop;
+  next.textContent=phase==='go'?'Donner le signal STOP':cycle===max?'Terminer la manche':'Donner le signal JOUE';
+  signal.dataset.phase=phase;
+  signal.textContent={ready:'Prêt',go:'JOUE',stop:'STOP',done:'Manche terminée'}[phase];
+  el('score').textContent='Score '+score+' sur '+max;
+  el('followup').textContent=running?'Cycle '+cycle+' sur '+max+
+    (movedOnStop?' · Mouvement pendant STOP.':acted?' · Action validée.':''):'';
+}
+function schedule(now){
+  clearTimeout(timer);
+  if(mode.value==='video'||phase==='done')return;
+  const delay=(phase==='go'?1800:1200)+Math.floor(Math.random()*1200);
+  deadline=now+delay;
+  timer=setTimeout(()=>advance(performance.now()),delay);
+}
+function advance(now){
+  if(phase==='go')phase='stop';
+  else if(phase==='stop'){
+    score+=Number(acted&&!movedOnStop);
+    if(cycle===max)phase='done';
+    else{cycle++;phase='go';acted=false;movedOnStop=false;}
+  }else return;
+  render();
+  schedule(now);
+  if(phase==='done')start.focus();
+}
+function record(){
+  const now=performance.now();
+  if(mode.value==='tactile'&&now>=deadline&&(phase==='go'||phase==='stop'))advance(now);
+  if(phase==='go')acted=true;
+  else if(phase==='stop')movedOnStop=true;
+  render();
+}
+start.onclick=()=>{
+  if(phase==='go'||phase==='stop')return;
+  phase='go';cycle=1;score=0;acted=false;movedOnStop=false;
+  render();
+  schedule(performance.now());
+  (mode.value==='video'?next:tap).focus();
+};
+tap.onclick=record;
+movement.onclick=record;
+fault.onclick=record;
+next.onclick=()=>advance(performance.now());
+mode.onchange=()=>{
+  const back=el('return');
+  back.href=mode.value==='video'?'/#jeux-reels':'/#espace-developpeur-jeux';
+  back.textContent=mode.value==='video'?'Retour aux jeux réels':'Retour aux jeux virtuels';
+  render();
+};
+if(new URLSearchParams(location.search).get('mode')==='video')mode.value='video';
+if(location.hash==='#formation')el('formation').open=true;
+mode.onchange();
+</script>
+</body>
+</html>

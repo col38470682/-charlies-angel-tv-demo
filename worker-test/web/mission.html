@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Points ou mission — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#141c29;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,660px);margin:28px auto 46px}
+a,summary,header p{color:var(--gold)}
+header p{margin:20px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 22px}
+.card{padding:18px;margin-bottom:14px;border:1px solid var(--border);border-radius:16px;background:#233248}
+h2{margin-top:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#344c67;color:inherit;padding:8px 13px;font:inherit;cursor:pointer;touch-action:manipulation}
+.primary{background:var(--gold);color:#251c0c;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#question{font:38px Georgia,serif;margin:10px 0}
+#score,#time{font-variant-numeric:tabular-nums}
+#status{margin-bottom:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Points ou mission</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>À chacun des cinq tours, choisis 2 points garantis ou une mission de calcul. La mission rapporte 5 points si tu trouves la bonne réponse parmi quatre propositions en 10 secondes. Une erreur ou un dépassement du temps donne 0 point pour ce tour. Les points des tours précédents restent acquis.</p>
+<p>Le maximum est de 25 points. Les points servent uniquement au score du jeu. À distance, chacun joue une partie sur son appareil, puis vous comparez les résultats.</p>
+</details>
+<section class="card" aria-labelledby="turn-title">
+<h2 id="turn-title" tabindex="-1"></h2>
+<p id="score"></p>
+<div class="actions" id="choices">
+<button id="safe" type="button">Prendre 2 points</button>
+<button class="primary" id="mission" type="button">Tenter la mission · 5 points</button>
+</div>
+<div id="quiz" hidden>
+<p id="question"></p>
+<p id="time" aria-live="off"></p>
+<div id="answers" class="actions"></div>
+</div>
+<button class="primary" id="next" type="button" hidden></button>
+<p id="status" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const max=5;
+const seconds=10;
+let turn,score,phase,expiry,timer,challenge;
+function updateScore(){el('score').textContent='Score '+score+' sur '+(max*5);}
+function randint(min,max){return min+Math.floor(Math.random()*(max-min+1));}
+function makeChallenge(turn){
+  const a=randint(4+2*turn,12+4*turn),b=randint(2,6+2*turn);
+  const subtract=turn%2===0;
+  const left=subtract?a+b:a;
+  const answer=subtract?a:a+b;
+  const choices=[answer,answer-2,answer+1,answer+3];
+  for(let i=choices.length-1;i>0;i--){
+    const j=randint(0,i);
+    [choices[i],choices[j]]=[choices[j],choices[i]];
+  }
+  return {question:left+(subtract?' − ':' + ')+b+' = ?',answer,choices};
+}
+function offer(){
+  phase='offer';
+  el('turn-title').textContent='Tour '+turn+' sur '+max;
+  el('choices').hidden=false;
+  el('quiz').hidden=el('next').hidden=true;
+  updateScore();
+  el('status').textContent='Choisis tes points ou tente une mission.';
+}
+function finish(points,message){
+  if(phase!=='offer'&&phase!=='mission')return;
+  clearInterval(timer);
+  score+=points;
+  phase='result';
+  el('quiz').hidden=el('choices').hidden=true;
+  el('next').hidden=false;
+  el('next').textContent=turn===max?'Rejouer':'Tour suivant';
+  updateScore();
+  el('status').textContent=message+(turn===max?' Partie terminée. Score final '+score+' sur 25.':'');
+  el('next').focus();
+}
+function updateClock(now=performance.now()){
+  const remaining=expiry-now;
+  el('time').textContent=Math.max(0,Math.ceil(remaining/1000))+' s';
+  if(remaining<=0)finish(0,'Temps écoulé. La bonne réponse était '+challenge.answer+'.');
+}
+function answer(value){
+  if(phase!=='mission')return;
+  if(performance.now()>=expiry){updateClock();return;}
+  if(value===challenge.answer)finish(5,'Mission réussie · 5 points.');
+  else finish(0,'La bonne réponse était '+challenge.answer+'. Aucun point pour ce tour.');
+}
+el('safe').onclick=()=>{if(phase==='offer')finish(2,'2 points garantis ajoutés.');};
+el('mission').onclick=()=>{
+  if(phase!=='offer')return;
+  phase='mission';
+  challenge=makeChallenge(turn);
+  expiry=performance.now()+seconds*1000;
+  el('choices').hidden=true;
+  el('quiz').hidden=false;
+  el('question').textContent=challenge.question;
+  el('status').textContent='Trouve la bonne réponse.';
+  const buttons=challenge.choices.map(value=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=String(value);
+    button.onclick=()=>answer(value);
+    return button;
+  });
+  el('answers').replaceChildren(...buttons);
+  updateClock();
+  timer=setInterval(updateClock,100);
+  buttons[0].focus();
+};
+el('next').onclick=()=>{
+  if(phase!=='result')return;
+  if(turn===max){turn=1;score=0;}
+  else turn++;
+  offer();
+  el('turn-title').focus();
+};
+if(location.hash==='#formation')el('formation').open=true;
+turn=1;score=0;
+offer();
+</script>
+</body>
+</html>

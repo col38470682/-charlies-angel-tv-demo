@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Échecs — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b}
+*{box-sizing:border-box}body{margin:0;background:#151d2c;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 24px,640px);margin:24px auto}a,summary{color:var(--gold)}
+h1{font:clamp(42px,8vw,65px)/1 Georgia,serif;margin:12px 0 22px}
+.card{padding:14px;margin:0 0 14px;border:1px solid #ffffff38;border-radius:16px;background:#243348}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));max-width:480px;margin:14px auto}
+button{font:inherit;cursor:pointer}.action{min-height:44px;background:#344f69;color:inherit;border:1px solid #fff6;border-radius:8px;padding:8px 12px;margin:3px}
+.square{aspect-ratio:1;padding:0;border:0;background:#eed8aa;color:#161d28;font-size:clamp(21px,7.5vw,44px);position:relative}
+.square.dark{background:#89a99d}.square[aria-pressed=true]{box-shadow:inset 0 0 0 3px #172b53}
+.square.legal::after{content:'';position:absolute;bottom:3px;right:3px;width:8px;height:8px;background:#12254e;border-radius:50%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:-3px;z-index:1}[hidden]{display:none!important}
+dialog{max-width:90vw;background:#243348;color:inherit;border:1px solid #fff6;border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+<a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a>
+<h1>Échecs</h1>
+<details class="card" id="formation"><summary>Formation et règles</summary>
+<p>Les blancs commencent. Sélectionne une pièce, puis une case signalée. Chaque joueur joue à son tour sur le même appareil. La partie se gagne en mettant le roi adverse échec et mat.</p>
+<p>Le roi se déplace d’une case, la dame en ligne ou en diagonale, la tour en ligne, le fou en diagonale et le cavalier en L. Le pion avance devant lui et prend en diagonale. Au dernier rang, choisis sa nouvelle pièce. Le jeu contrôle les coups, y compris le roque et la prise en passant.</p>
+</details>
+<section class="card" aria-label="Partie d’échecs">
+<p id="status" role="status">Chargement de l’échiquier…</p>
+<div id="board" role="group" aria-label="Échiquier"></div>
+<button id="reset" class="action" type="button">Nouvelle partie</button>
+</section>
+<dialog id="promotion" aria-labelledby="promotion-title"><h2 id="promotion-title">Promotion du pion</h2>
+<button class="action" type="button" data-piece="q">Dame</button><button class="action" type="button" data-piece="r">Tour</button>
+<button class="action" type="button" data-piece="b">Fou</button><button class="action" type="button" data-piece="n">Cavalier</button>
+<form method="dialog"><button class="action">Annuler</button></form>
+</dialog>
+</main>
+<script type="module">
+import {Chess} from '/jeux/moteur-echecs.js';
+const el=id=>document.getElementById(id);
+const game=new Chess();
+const glyphs={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
+const titles={k:'Roi',q:'Dame',r:'Tour',b:'Fou',n:'Cavalier',p:'Pion'};
+const sides={w:'Blancs',b:'Noirs'};
+const squares=[];
+let selected=null,options=[],promotionMove=null;
+function message(){
+  if(game.isCheckmate())return 'Échec et mat. '+sides[game.turn()==='w'?'b':'w']+' gagnent.';
+  if(game.isStalemate())return 'Partie nulle par pat.';
+  if(game.isDraw())return 'Partie nulle.';
+  return 'Aux '+sides[game.turn()].toLowerCase()+' de jouer.'+(game.isCheck()?' Roi en échec.':'');
+}
+function render(){
+  for(const {name,button} of squares){
+    const piece=game.get(name);
+    button.textContent=piece?glyphs[piece.color][piece.type]:'';
+    button.setAttribute('aria-label',name+(piece?' · '+titles[piece.type]+' · '+sides[piece.color]:' · case vide'));
+    button.setAttribute('aria-pressed',String(name===selected));
+    button.classList.toggle('legal',options.some(move=>move.to===name));
+  }
+  el('status').textContent=message();
+}
+function commit(move){
+  game.move(move);
+  selected=null;options=[];
+  render();
+}
+function choose(name){
+  if(game.isGameOver())return;
+  const move=options.find(option=>option.to===name);
+  if(move){
+    if(move.promotion){promotionMove={from:move.from,to:move.to};el('promotion').showModal();}
+    else commit({from:move.from,to:move.to});
+    return;
+  }
+  selected=selected!==name&&game.get(name)?.color===game.turn()?name:null;
+  options=selected?game.moves({square:selected,verbose:true}):[];
+  render();
+}
+for(let rank=8;rank>=1;rank--)for(let file=0;file<8;file++){
+  const name='abcdefgh'[file]+rank;
+  const button=document.createElement('button');
+  button.type='button';button.className='square'+((8-rank+file)%2?' dark':'');
+  button.onclick=()=>choose(name);
+  squares.push({name,button});el('board').append(button);
+}
+el('promotion').querySelectorAll('[data-piece]').forEach(button=>{
+  button.onclick=()=>{
+    const move=promotionMove;
+    el('promotion').close();
+    if(move)commit({...move,promotion:button.dataset.piece});
+  };
+});
+el('promotion').onclose=()=>{promotionMove=null;};
+el('reset').onclick=()=>{game.reset();selected=null;options=[];render();};
+if(location.hash==='#formation')el('formation').open=true;
+render();
+</script>
+</body>
+</html>

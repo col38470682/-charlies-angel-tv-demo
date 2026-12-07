@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synchronisation d’équipe — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--line:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#111b26;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,680px);margin:28px auto 48px}
+a,summary,header p{color:var(--gold)}
+header p{margin:20px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 22px}
+.card{padding:18px;margin-bottom:14px;border:1px solid var(--line);border-radius:16px;background:#1a2b3b}
+.controls,.pads{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{min-height:44px;border:1px solid var(--line);border-radius:9px;background:#284459;color:inherit;padding:8px 13px;font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--gold);color:#251c0c;font-weight:700}
+.pad{min-height:75px;flex:1}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#signal{padding:15px;text-align:center;background:#304456;border-radius:12px;font-weight:800;font-size:25px}
+#signal[data-phase="go"]{background:#065740}
+#progress{width:100%;accent-color:var(--gold)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Synchronisation d’équipe</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>Attendez le signal JOUE, puis appuyez chacun une fois. L’équipe marque un point si les deux actions arrivent dans la seconde et sont espacées de 300 millisecondes au maximum. Une action avant le signal fait perdre le point. Le score final est sur huit.</p>
+<p>À deux sur le même écran, chacun utilise son bouton. Au clavier, utilisez A et L. En entraînement, le robot joue le rôle du deuxième coéquipier.</p>
+</details>
+<section class="card" aria-label="Manche de synchronisation">
+<div class="controls">
+<label for="mode">Coéquipier</label>
+<select id="mode"><option value="local">Deux joueurs sur cet appareil</option><option value="bot">Entraînement avec un robot</option></select>
+<button class="primary" id="start" type="button">Démarrer</button>
+<button id="reset" type="button" hidden>Arrêter</button>
+</div>
+<p id="signal" role="status">Prêt</p>
+<label for="progress" id="score">Jauge de l’équipe · 0 sur 8</label>
+<progress id="progress" value="0" max="8"></progress>
+<p id="feedback">Placez-vous devant vos boutons.</p>
+<div class="pads">
+<button class="pad" type="button" id="first" disabled>Joueur 1 · A</button>
+<button class="pad" type="button" id="second" disabled>Joueur 2 · L</button>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const mode=el('mode');
+const start=el('start');
+const pads=[el('first'),el('second')];
+const total=8;
+const windowMs=1000;
+const tolerance=300;
+let phase='ready';
+let round=0;
+let score=0;
+let times=[];
+let signaled=0;
+let clock;
+let robot;
+function render(feedback){
+  const running=phase==='wait'||phase==='go'||phase==='result';
+  mode.disabled=running;
+  start.hidden=running;
+  start.textContent=phase==='done'?'Rejouer':'Démarrer';
+  el('reset').hidden=!running;
+  pads.forEach((pad,i)=>{
+    pad.disabled=(phase!=='wait'&&phase!=='go')||times[i]!==undefined||(i===1&&mode.value==='bot');
+  });
+  pads[1].textContent=mode.value==='bot'?'Robot':'Joueur 2 · L';
+  el('signal').dataset.phase=phase;
+  el('signal').textContent={ready:'Prêt',wait:'Attendez',go:'JOUE',result:'Résultat du signal',done:'Manche terminée'}[phase];
+  el('score').textContent='Jauge de l’équipe · '+score+' sur '+total;
+  el('progress').value=score;
+  el('feedback').textContent=round?'Signal '+round+' sur '+total+' · '+feedback:feedback;
+}
+function clearTimers(){
+  clearTimeout(clock);
+  clearTimeout(robot);
+}
+function nextRound(){
+  round++;
+  phase='wait';
+  times=[];
+  render('Préparez-vous.');
+  clock=setTimeout(()=>{
+    phase='go';
+    signaled=performance.now();
+    render('À vous de jouer.');
+    clock=setTimeout(()=>result('Temps écoulé.'),windowMs);
+    if(mode.value==='bot')robot=setTimeout(()=>press(1),240+Math.floor(Math.random()*240));
+  },900+Math.floor(Math.random()*1200));
+}
+function result(message){
+  clearTimers();
+  phase=round===total?'done':'result';
+  render(message);
+  if(phase==='done')start.focus();
+  else clock=setTimeout(nextRound,1000);
+}
+function press(seat){
+  if(phase==='wait'){result('Action avant le signal. Aucun point.');return;}
+  if(phase!=='go'||times[seat]!==undefined)return;
+  const elapsed=performance.now()-signaled;
+  if(elapsed>=windowMs){result('Temps écoulé.');return;}
+  times[seat]=elapsed;
+  if(times[0]===undefined||times[1]===undefined){
+    render('Une action reçue.');
+    return;
+  }
+  const difference=Math.abs(times[0]-times[1]);
+  if(difference<=tolerance)score++;
+  result('Écart '+Math.round(difference)+' ms. '+(difference<=tolerance?'Un point.':'Aucun point.'));
+}
+start.onclick=()=>{
+  clearTimers();
+  score=round=0;
+  nextRound();
+};
+el('reset').onclick=()=>{
+  clearTimers();
+  phase='ready';score=round=0;times=[];
+  render('Placez-vous devant vos boutons.');
+  start.focus();
+};
+mode.onchange=()=>render('Prêt pour une nouvelle manche.');
+pads.forEach((pad,i)=>{
+  pad.onpointerdown=event=>{if(event.button===0){event.preventDefault();press(i);}};
+  pad.onclick=event=>{if(event.detail===0)press(i);};
+});
+document.addEventListener('keydown',event=>{
+  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target===mode)return;
+  const seat=['a','l'].indexOf(event.key.toLowerCase());
+  if(seat!==-1&&!pads[seat].disabled){
+    event.preventDefault();
+    press(seat);
+  }
+});
+if(location.hash==='#formation')el('formation').open=true;
+render('Placez-vous devant vos boutons.');
+</script>
+</body>
+</html>

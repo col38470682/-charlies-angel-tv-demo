@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist avant lancement — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--border:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#151f2e;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 26px,720px);margin:24px auto 44px}
+a,legend{color:var(--gold)}
+h1{font:clamp(36px,7vw,62px)/1 Georgia,serif;margin:14px 0 20px}
+h2{margin-top:0;font-size:21px}
+fieldset,.card{margin:0 0 14px;padding:14px;border:1px solid var(--border);border-radius:12px;background:#243348}
+legend{padding:0 5px}
+.field{display:grid;gap:4px;margin:0 0 10px}
+.check{display:flex;align-items:baseline;gap:8px;padding:7px 0}
+input[type=checkbox]{flex:none;inline-size:18px;block-size:18px;accent-color:var(--gold)}
+input,select,textarea,button{font:inherit}
+input:not([type=checkbox]),select,textarea,button{min-height:44px;color:inherit;background:#344f69;border:1px solid #fff6;border-radius:8px;padding:7px 10px}
+textarea{width:100%;resize:vertical}
+button{cursor:pointer}
+button.primary{background:var(--gold);color:#21180b;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="/#espace-developpeur-jeux">Retour à l’Espace développeur de jeux</a>
+<h1>Checklist avant lancement</h1>
+<p>Prépare le règlement de l’événement et communique-le aux participants. Remplis cette checklist avant le lancement. <a href="/#garantie-des-prix">Consulter le règlement de référence</a> · <a href="/#glossaire-des-competitions">Voir les formats et les rôles</a></p>
+<form id="checklist">
+<fieldset>
+<legend>Événement et conditions à annoncer</legend>
+<label class="field">Type d’événement
+<select id="kind"><option>Championnat</option><option>Tournoi</option><option>Challenge</option><option>Ligue</option><option>Compétition</option><option>Autre événement</option></select></label>
+<label class="field">Nom de l’événement <input id="name" maxlength="100" required></label>
+<label class="field">Conditions de participation et territoires admissibles
+<textarea id="eligibility" rows="2" maxlength="500" required placeholder="Précise si l’identité doit être vérifiée et qui peut participer."></textarea></label>
+<label class="field">Prix
+<select id="prize"><option value="none">Aucun prix</option><option value="cash">Prime en argent</option><option value="goods">Lot matériel</option><option value="both">Prime en argent et lot matériel</option></select></label>
+<div id="prize-fields" hidden>
+<label class="field">Montant ou description du lot et conditions de remise
+<textarea id="prize-details" rows="2" maxlength="500"></textarea></label>
+</div>
+<label class="field">Caméras obligatoires par lieu
+<select id="cameras"><option value="none">Aucune</option><option value="single">Une</option><option value="multiple">Plusieurs caméras simultanées</option></select></label>
+<div id="camera-fields" hidden>
+<label class="field">Placement des caméras
+<select id="placement"><option>Manuel</option><option>Assisté, avec validation de l’arbitre</option></select></label>
+<label class="field">Nombre de caméras et angles obligatoires
+<input id="angles" maxlength="250" placeholder="Ex. 2 caméras : ligne de lancer et cible"></label>
+<label class="field">Délai maximal de réparation en minutes
+<input type="number" id="delay" min="1" max="1440" step="1"></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>Vérifications de l’organisateur</legend>
+<label class="check"><input type="checkbox" id="rules" required>Le format, les règles du jeu, le rôle de l’arbitre et la méthode de classement sont définis.</label>
+<label class="check"><input type="checkbox" id="access" required>J’ai vérifié les conditions d’accès selon la valeur du prix, le seuil régional d’abonnés et les territoires concernés.</label>
+<label class="check" id="cash-check" hidden><input type="checkbox" id="cash">La provenance des fonds est justifiée, le dépôt intégral est confirmé par le tiers et la convention de remise est signée.</label>
+<label class="check" id="goods-check" hidden><input type="checkbox" id="goods">La propriété ou réservation du lot est documentée et la convention de remise est signée.</label>
+<label class="check" id="camera-check" hidden><input type="checkbox" id="tested">Les plans obligatoires ont été testés ensemble et l’arbitre a validé le cadrage.</label>
+<label class="check"><input type="checkbox" id="continuity" required>La procédure de pause, de report et de reprise est fixée, y compris le traitement des cadeaux et des cumuls s’ils sont autorisés.</label>
+<label class="check"><input type="checkbox" id="published" required>J’ai communiqué le règlement complet et les conditions ci-dessus aux participants avant les inscriptions. Ils pourront les consulter avant de confirmer leur inscription.</label>
+</fieldset>
+<section class="card" aria-labelledby="notice-title">
+<h2 id="notice-title">Résumé à communiquer aux participants</h2>
+<label class="field" for="notice">Résumé de l’événement</label>
+<textarea id="notice" rows="8" readonly></textarea>
+<button id="select-notice" type="button">Sélectionner le résumé</button>
+</section>
+<button class="primary" type="submit">Valider la checklist</button>
+<p id="status" role="status">Le brouillon est enregistré sur cet appareil quand tu modifies le formulaire. La validation ne lance pas l’événement.</p>
+</form>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const form=el('checklist');
+const eventFields=['kind','name','eligibility','prize','prize-details','cameras','placement','angles','delay'];
+const checks=['rules','access','cash','goods','tested','continuity','published'];
+const key='catv-organizer-checklist-v1';
+function condition(section,ids,enabled){
+  el(section).hidden=!enabled;
+  for(const id of ids){
+    const field=el(id);
+    field.disabled=!enabled;
+    field.required=enabled;
+    if(!enabled&&field.type==='checkbox')field.checked=false;
+  }
+}
+function refresh(){
+  const prize=el('prize').value;
+  const camera=el('cameras').value;
+  condition('cash-check',['cash'],prize==='cash'||prize==='both');
+  condition('goods-check',['goods'],prize==='goods'||prize==='both');
+  condition('prize-fields',['prize-details'],prize!=='none');
+  condition('camera-fields',['placement','angles','delay'],camera!=='none');
+  condition('camera-check',['tested'],camera!=='none');
+  const lines=[
+    el('kind').value+' · '+(el('name').value.trim()||'Nom à compléter'),
+    'Participation · '+(el('eligibility').value.trim()||'Conditions à compléter'),
+    'Prix · '+(prize==='none'?'Aucun':el('prize-details').value.trim()||'Détails à compléter'),
+    'Version · '+(camera==='multiple'?'Web obligatoire pour les rôles qui transmettent plusieurs flux':'App possible'),
+    camera==='none'?'Caméras obligatoires · Aucune':'Caméras · '+(el('angles').value.trim()||'Plans à compléter')+' · Placement : '+el('placement').value,
+    camera==='none'?'':('Interruption · Pause si un flux obligatoire est perdu. Report après '+(el('delay').value||'le délai annoncé')+(el('delay').value?' min.':'.')),
+    'Lis le règlement complet de l’organisateur avant de confirmer ton inscription.'
+  ];
+  el('notice').value=lines.filter(Boolean).join('\n');
+}
+function persist(){
+  try{
+    const values=Object.fromEntries(eventFields.map(id=>[id,el(id).value]));
+    const flags=Object.fromEntries(checks.map(id=>[id,el(id).checked]));
+    localStorage.setItem(key,JSON.stringify({values,flags}));
+    return true;
+  }catch{return false;}
+}
+function restore(){
+  try{
+    const data=JSON.parse(localStorage.getItem(key)||'null');
+    if(!data)return;
+    for(const id of eventFields)if(typeof data.values?.[id]==='string')el(id).value=data.values[id];
+    for(const id of checks)el(id).checked=data.flags?.[id]===true;
+  }catch{}
+}
+for(const id of eventFields){
+  const field=el(id);
+  field.oninput=()=>{
+    el('published').checked=false;
+    if(id==='name'||id==='kind')checks.forEach(check=>{el(check).checked=false;});
+    if(['eligibility','prize','prize-details'].includes(id))el('access').checked=false;
+    if(id==='prize'||id==='prize-details'){el('cash').checked=false;el('goods').checked=false;}
+    if(['cameras','placement','angles','delay'].includes(id))el('tested').checked=false;
+  };
+}
+form.addEventListener('input',()=>{
+  refresh();
+  el('status').textContent=persist()?'Brouillon enregistré sur cet appareil.':'Brouillon disponible sur cette page.';
+});
+form.onsubmit=event=>{
+  event.preventDefault();
+  const requiredText=eventFields.map(el).find(field=>!field.disabled&&field.required&&!field.value.trim());
+  if(requiredText){requiredText.focus();el('status').textContent='Complète le champ obligatoire sélectionné.';return;}
+  if(!form.reportValidity())return;
+  const saved=persist();
+  el('status').textContent='Checklist validée'+(saved?' sur cet appareil.':'.')+' Le lancement de l’événement reste une action distincte.';
+};
+el('select-notice').onclick=()=>{el('notice').focus();el('notice').select();};
+restore();refresh();
+</script>
+</body>
+</html>

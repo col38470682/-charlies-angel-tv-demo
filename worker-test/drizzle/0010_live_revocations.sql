@@ -1,0 +1,1 @@
+ALTER TABLE live_invitations ADD COLUMN revoked INTEGER NOT NULL DEFAULT 0;

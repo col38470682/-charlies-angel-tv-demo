@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcours mémoire — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f7d389;--border:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#111b25;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,660px);margin:28px auto 48px}
+a,summary,header p{color:var(--gold)}
+header p{margin:20px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 22px}
+.card{padding:16px;margin-bottom:14px;border:1px solid var(--border);border-radius:16px;background:#1d3041}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{min-height:44px;border:1px solid var(--border);border-radius:9px;background:#2f485d;color:inherit;padding:8px 12px;font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+.primary,.cell[data-state="preview"]{background:var(--gold);color:#271d0c;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#grid{max-width:390px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:15px auto}
+.cell{aspect-ratio:1;padding:0;font-size:clamp(13px,4vw,21px)}
+.cell[data-state="correct"]{background:#125841}
+.cell[data-state="wrong"]{background:#813341}
+#score{font-weight:700}
+#status{min-height:48px;margin-bottom:0}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Parcours mémoire</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>Observe les cases numérotées du chemin quand il apparaît. Une fois les numéros masqués, retrouve les cases dans l’ordre, en commençant par celle qui portait le numéro 1.</p>
+<p>Chaque bonne case vaut un point. La première erreur met fin à l’essai et révèle le chemin. À distance, jouez chacun sur votre appareil, avec le même niveau et chacun son parcours, puis comparez vos scores.</p>
+</details>
+<section class="card" aria-label="Manche">
+<div class="controls"><label for="level">Niveau</label>
+<select id="level"><option value="easy">Découverte · 4 cases</option><option selected value="normal">Intermédiaire · 6 cases</option><option value="hard">Expert · 8 cases</option></select>
+<button class="primary" id="start" type="button">Afficher le parcours</button></div>
+<div id="grid" role="group" aria-label="Grille de quatre lignes et quatre colonnes"></div>
+<p id="score"></p>
+<p id="status" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const grid=el('grid'),level=el('level'),start=el('start');
+const settings={
+  easy:{length:4,delay:4500},
+  normal:{length:6,delay:3500},
+  hard:{length:8,delay:3000}
+};
+const size=4;
+const cells=[];
+let phase='ready',path=[],correct=0,mistake=null,timer;
+function neighbors(index){
+  const row=Math.floor(index/size),column=index%size;
+  const adjacent=[];
+  if(row>0)adjacent.push(index-size);
+  if(row<size-1)adjacent.push(index+size);
+  if(column>0)adjacent.push(index-1);
+  if(column<size-1)adjacent.push(index+1);
+  return adjacent;
+}
+function randomIndex(length){return Math.floor(Math.random()*length);}
+function makePath(length){
+  const result=[randomIndex(size*size)];
+  function extend(){
+    if(result.length===length)return true;
+    const options=neighbors(result.at(-1)).filter(cell=>!result.includes(cell));
+    while(options.length){
+      const [next]=options.splice(randomIndex(options.length),1);
+      result.push(next);
+      if(extend())return true;
+      result.pop();
+    }
+    return false;
+  }
+  extend();
+  return result;
+}
+function coordinate(index){return 'ABCD'[Math.floor(index/size)]+(index%size+1);}
+function render(message){
+  const reveal=phase==='preview'||phase==='done';
+  cells.forEach((cell,i)=>{
+    const mark=path.indexOf(i);
+    const passed=mark>=0&&mark<correct;
+    const state=i===mistake?'wrong':passed?'correct':reveal&&mark>=0?'preview':'';
+    const label=(reveal||passed)&&mark>=0?String(mark+1):coordinate(i);
+    cell.dataset.state=state;
+    cell.textContent=label;
+    cell.setAttribute('aria-label','Case '+coordinate(i)+(label!==coordinate(i)?' · étape '+label:''));
+    cell.setAttribute('aria-disabled',String(phase!=='play'||passed));
+  });
+  const live=phase==='preview'||phase==='play';
+  level.disabled=live;
+  start.disabled=live;
+  start.textContent=phase==='done'?'Rejouer':'Afficher le parcours';
+  el('score').textContent='Score '+correct+' sur '+settings[level.value].length;
+  el('status').textContent=message;
+}
+function choose(index){
+  if(phase!=='play'||path.slice(0,correct).includes(index))return;
+  if(index!==path[correct]){
+    mistake=index;
+    phase='done';
+    render('Erreur à l’étape '+(correct+1)+'. Le parcours est de nouveau visible.');
+    start.focus();
+    return;
+  }
+  correct++;
+  if(correct===path.length){
+    phase='done';
+    render('Parcours réussi.');
+    start.focus();
+  }else render('Case correcte. Retrouve l’étape '+(correct+1)+'.');
+}
+for(let i=0;i<size*size;i++){
+  const button=document.createElement('button');
+  button.type='button';button.className='cell';
+  button.onclick=()=>choose(i);
+  cells.push(button);
+  grid.append(button);
+}
+start.onclick=()=>{
+  if(phase==='preview'||phase==='play')return;
+  clearTimeout(timer);
+  const config=settings[level.value];
+  path=makePath(config.length);
+  correct=0;mistake=null;phase='preview';
+  render('Mémorise le parcours pendant '+(config.delay/1000).toLocaleString('fr')+' s.');
+  timer=setTimeout(()=>{
+    phase='play';
+    render('Retrouve l’étape 1.');
+    if(document.activeElement===start||document.activeElement===document.body)cells[0].focus();
+  },config.delay);
+};
+level.onchange=()=>{
+  phase='ready';path=[];correct=0;mistake=null;
+  render('Choisis un niveau puis affiche le parcours.');
+};
+if(location.hash==='#formation')el('formation').open=true;
+level.onchange();
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sautez à la corde — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--ink:#fbf4e6;--muted:#c8d6ce;--line:#ffffff33}
+*{box-sizing:border-box}
+body{margin:0;background:#101c19;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,720px);margin:32px auto 48px}
+a,summary{color:var(--gold)}
+h1{font:clamp(38px,8vw,66px)/1 Georgia,serif;margin:10px 0 24px}
+h2{margin:0 0 12px}
+.brand{color:var(--gold);margin:22px 0 0}
+.card{background:#182d26;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.settings,.actions,.numbers{display:flex;flex-wrap:wrap;gap:10px}
+label{display:grid;gap:4px;flex:1;min-width:min(100%,155px)}
+button,select{min-height:44px;padding:8px 13px;border:1px solid var(--line);border-radius:9px;background:#243e34;color:inherit;font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.52;cursor:default}
+button.primary{background:var(--gold);color:#20190d;font-weight:bold}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.numbers p{flex:1;margin:0 0 12px;color:var(--muted)}
+output{display:block;font-size:34px;color:var(--ink);font-variant-numeric:tabular-nums}
+#roles,#status{color:var(--muted);margin:12px 0 0}
+details li+li{margin-top:7px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="/#jeux-reels">Retour aux jeux réels</a>
+<p class="brand">Charlie’s Angel TV</p>
+<h1>Sautez à la corde</h1>
+<section class="card" aria-labelledby="round-title">
+<h2 id="round-title">Manche</h2>
+<div class="settings">
+<label>Mode<select id="mode"><option value="solo">Solo · 1 corde</option><option value="long">Corde longue · 1 corde</option><option value="double">Double Dutch · 2 cordes</option></select></label>
+<label>Durée<select id="duration"><option value="15">15 secondes</option><option value="30" selected>30 secondes</option><option value="60">60 secondes</option></select></label>
+</div>
+<p id="roles"></p>
+</section>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<ol>
+<li id="instruction"></li>
+<li>Faites quelques sauts d’essai. Pour le Double Dutch, commencez par trouver un rythme régulier avec les deux personnes qui tournent les cordes.</li>
+<li>Une personne démarre le chrono et appuie sur <strong>+1 saut</strong> à chaque saut réussi. En cas de brouille avec la corde, reprenez jusqu’à la fin du temps. Le résultat est le total des sauts réussis.</li>
+</ol>
+</details>
+<section class="card" aria-labelledby="score-title">
+<h2 id="score-title">Chronomètre et score</h2>
+<div class="numbers"><p>Temps restant <output id="time" aria-live="off">00:30</output></p><p>Sauts réussis <output id="score" aria-live="off">0</output></p></div>
+<div class="actions">
+<button class="primary" id="start">Démarrer</button>
+<button class="primary" id="add" disabled>+1 saut</button>
+<button id="undo" disabled>Annuler le dernier saut</button>
+<button id="reset" disabled>Réinitialiser</button>
+</div>
+<p id="status" role="status">Prêt pour la manche.</p>
+</section>
+</main>
+<script>
+'use strict';
+const modes={
+  solo:{roles:'1 sauteur tient et tourne sa propre corde.',instruction:'Tourne ta corde et saute à chaque passage sous tes pieds.'},
+  long:{roles:'1 sauteur et 2 personnes aux extrémités d’une corde longue.',instruction:'Les deux personnes tournent la corde dans le même sens et se donnent un rythme. Le sauteur saute à chaque passage sous ses pieds.'},
+  double:{roles:'1 sauteur et 2 personnes, chacune tenant une extrémité de chaque corde.',instruction:'Les deux personnes tournent les cordes en sens opposés, en alternance. Le sauteur suit le rythme des passages sous ses pieds.'}
+};
+const el=id=>document.getElementById(id);
+const mode=el('mode');
+const duration=el('duration');
+const start=el('start');
+const add=el('add');
+const undo=el('undo');
+const reset=el('reset');
+let deadline=0;
+let interval;
+let count=0;
+let phase='ready';
+function clock(seconds){
+  el('time').value='00:'+String(seconds).padStart(2,'0');
+  if(seconds===60) el('time').value='01:00';
+}
+function settings(){
+  el('roles').textContent=modes[mode.value].roles;
+  el('instruction').textContent=modes[mode.value].instruction;
+  clock(Number(duration.value));
+}
+function buttons(){
+  const running=phase==='running';
+  mode.disabled=duration.disabled=running;
+  start.disabled=running;
+  add.disabled=!running;
+  undo.disabled=phase==='ready'||count===0;
+  reset.disabled=phase==='ready';
+}
+function setCount(value){
+  count=value;
+  el('score').value=String(count);
+  buttons();
+}
+function showResult(){
+  el('status').textContent='Manche terminée · '+count+(count===1?' saut réussi.':' sauts réussis.');
+}
+function tick(){
+  const left=Math.max(0,deadline-performance.now());
+  clock(Math.ceil(left/1000));
+  if(left>0)return;
+  clearInterval(interval);
+  phase='done';
+  buttons();
+  showResult();
+}
+mode.onchange=duration.onchange=()=>{
+  if(phase==='done') reset.click();
+  else settings();
+};
+start.onclick=()=>{
+  phase='running';
+  deadline=performance.now()+Number(duration.value)*1000;
+  setCount(0);
+  el('status').textContent='Manche en cours.';
+  add.focus();
+  tick();
+  interval=setInterval(tick,100);
+};
+add.onclick=()=>{
+  tick();
+  if(phase==='running') setCount(count+1);
+};
+undo.onclick=()=>{
+  if(count>0) setCount(count-1);
+  if(phase==='done') showResult();
+};
+reset.onclick=()=>{
+  clearInterval(interval);
+  phase='ready';
+  setCount(0);
+  settings();
+  el('status').textContent='Prêt pour la manche.';
+};
+if(location.hash==='#formation') el('formation').open=true;
+settings();
+</script>
+</body>
+</html>

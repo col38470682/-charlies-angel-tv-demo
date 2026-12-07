@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billes de précision — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b;--line:#ffffff38}
+*{box-sizing:border-box}
+body{margin:0;background:#131f24;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,680px);margin:28px auto 48px}
+a,summary,header p{color:var(--gold)}
+header p{margin:20px 0 0}
+h1{font:clamp(38px,8vw,65px)/1 Georgia,serif;margin:8px 0 22px}
+.card{padding:18px;margin-bottom:14px;border:1px solid var(--line);border-radius:16px;background:#1e323a}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{min-height:44px;border:1px solid var(--line);border-radius:9px;background:#2d4956;color:inherit;padding:8px 13px;font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--gold);color:#251c0c;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.board{position:relative;width:min(100%,350px);aspect-ratio:1;margin:16px auto;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:radial-gradient(circle closest-side,#f5cc75 0 20%,#b97253 20% 44%,#406b64 44% 72%,#15252f 72%)}
+.guide,.ball{position:absolute;pointer-events:none}
+.x{left:var(--x);height:100%;border-left:2px dashed #fff}
+.y{top:var(--y);width:100%;border-top:2px dashed #fff}
+.ball{left:var(--x);top:var(--y);width:15px;height:15px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;background:#111b26}
+#score{font-variant-numeric:tabular-nums;font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><a id="back" href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a><p>Charlie’s Angel TV</p><h1>Billes de précision</h1></header>
+<details class="card" id="formation">
+<summary>Formation et règles</summary>
+<p>Joue cinq lancers. Le centre vaut 5 points, l’anneau intermédiaire 3, l’anneau extérieur 1 et un lancer hors cible 0. Un score parfait vaut 25 points.</p>
+<p><strong>Virtuel.</strong> Bloque d’abord le viseur horizontal, puis lance quand le viseur vertical est bien placé. La bille arrive au croisement des deux viseurs.</p>
+<p><strong>En appel vidéo.</strong> Trace trois cercles de rayons 5, 11 et 18 cm autour du même centre sur une feuille posée au sol. Depuis une ligne à deux mètres, lance une boulette de papier. Compte la zone où le centre de la boulette s’immobilise. Sur un trait, retiens la valeur la plus haute des deux zones. Cadre la cible et la ligne, puis saisis chaque résultat. Utilisez le même matériel et la même distance pour comparer les scores.</p>
+</details>
+<section class="card" aria-label="Manche">
+<div class="controls"><label for="mode">Mode</label>
+<select id="mode"><option value="virtual">Virtuel</option><option value="physical">En appel vidéo</option></select>
+<button id="reset" type="button">Nouvelle manche</button></div>
+<p id="score">0 sur 25 · 0 lancer sur 5</p>
+<div id="virtual">
+<div class="board" id="board" role="img" aria-label="Cible à trois zones. Le centre rapporte cinq points.">
+<span class="guide x" id="guide-x" hidden></span><span class="guide y" id="guide-y" hidden></span><span class="ball" id="ball" hidden></span>
+</div>
+<button class="primary" id="action" type="button">Préparer le lancer</button>
+</div>
+<div id="physical" class="controls" hidden>
+<button type="button" data-points="5">Centre · 5</button><button type="button" data-points="3">Intermédiaire · 3</button>
+<button type="button" data-points="1">Extérieur · 1</button><button type="button" data-points="0">Manqué · 0</button>
+<button type="button" id="undo">Annuler le dernier lancer</button>
+</div>
+<p id="status" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const mode=el('mode');
+const action=el('action');
+const board=el('board');
+const physical=el('physical');
+const buttons=[...physical.querySelectorAll('[data-points]')];
+const max=5;
+let scores=[],phase='ready',x=50,y=50,start=0,frame;
+function position(elapsed){
+  const fraction=(Math.max(0,elapsed)%1800)/1800;
+  return 10+80*(1-Math.abs(2*fraction-1));
+}
+function points(x,y){
+  const radius=Math.hypot(x-50,y-50);
+  if(radius<=10)return 5;
+  if(radius<=22)return 3;
+  if(radius<=36)return 1;
+  return 0;
+}
+function render(message){
+  const complete=scores.length===max;
+  const isPhysical=mode.value==='physical';
+  el('virtual').hidden=isPhysical;
+  physical.hidden=!isPhysical;
+  el('guide-x').hidden=phase==='ready';
+  el('guide-y').hidden=phase!=='y';
+  el('ball').hidden=phase!=='landed';
+  action.disabled=complete;
+  action.textContent={ready:'Préparer le lancer',x:'Bloquer le viseur horizontal',y:'Lancer la bille',landed:'Préparer le lancer suivant'}[phase];
+  buttons.forEach(button=>{button.disabled=complete;});
+  el('undo').disabled=!scores.length;
+  const score=scores.reduce((sum,n)=>sum+n,0);
+  el('score').textContent=score+' sur 25 · '+scores.length+' lancers sur '+max;
+  el('status').textContent=message+(complete?' Manche terminée. Score final '+score+' sur 25.':'');
+}
+function record(value){
+  if(scores.length===max)return;
+  scores.push(value);
+  render('Dernier lancer · '+value+(value===1?' point.':' points.'));
+  if(scores.length===max)el('reset').focus();
+}
+function place(){
+  board.style.setProperty('--x',x+'%');
+  board.style.setProperty('--y',y+'%');
+}
+function animate(now){
+  if(phase==='x')x=position(now-start);
+  if(phase==='y')y=position(now-start);
+  place();
+  frame=requestAnimationFrame(animate);
+}
+action.onclick=()=>{
+  if(scores.length===max)return;
+  const now=performance.now();
+  if(phase==='x'){
+    x=position(now-start);
+    phase='y';start=now;y=10;
+    place();render('Bloque maintenant le viseur vertical.');
+  }else if(phase==='y'){
+    y=position(now-start);
+    cancelAnimationFrame(frame);
+    phase='landed';place();record(points(x,y));
+  }else{
+    phase='x';start=now;x=10;y=50;
+    place();render('Bloque le viseur horizontal.');
+    frame=requestAnimationFrame(animate);
+  }
+};
+function reset(){
+  cancelAnimationFrame(frame);
+  scores=[];phase='ready';x=y=50;place();
+  const isPhysical=mode.value==='physical';
+  el('back').href=isPhysical?'/#jeux-reels':'/#espace-developpeur-jeux';
+  el('back').textContent=isPhysical?'Retour aux jeux réels':'Retour aux jeux virtuels';
+  render(isPhysical?'Saisis la zone du premier lancer.':'Prépare le premier lancer.');
+}
+buttons.forEach(button=>{button.onclick=()=>record(Number(button.dataset.points));});
+el('undo').onclick=()=>{if(scores.length){scores.pop();render('Dernier lancer annulé.');}};
+mode.onchange=el('reset').onclick=reset;
+if(new URLSearchParams(location.search).get('mode')==='physique')mode.value='physical';
+if(location.hash==='#formation')el('formation').open=true;
+reset();
+</script>
+</body>
+</html>

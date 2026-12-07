@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeux de cartes — Charlie’s Angel TV</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d18b}
+*{box-sizing:border-box}body{margin:0;background:#141f2c;color:#fff5e4;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 30px,640px);margin:24px auto}a,summary{color:var(--gold)}
+h1{font:clamp(39px,8vw,65px)/1 Georgia,serif;margin:12px 0 22px}
+.card{padding:16px;margin:0 0 14px;border:1px solid #ffffff38;border-radius:16px;background:#243348}
+button,select{min-height:44px;font:inherit;color:inherit;background:#344f69;border:1px solid #fff6;border-radius:8px;padding:8px 10px}
+button{cursor:pointer}.controls,#faces{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#pairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.playing{min-height:64px;background:#e9d8b4;color:#192132;font-weight:700;font-size:23px;text-align:center;border-radius:8px;padding:9px;min-width:58px}
+.playing.red{color:#861d30}.playing.back{background:#41617d;color:#fff0cd}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="/#espace-developpeur-jeux">Retour aux jeux virtuels</a>
+<h1>Jeux de cartes</h1>
+<details class="card" id="formation"><summary>Formation et règles</summary>
+<p><strong>Bataille.</strong> Chaque pile commence avec 26 cartes. Tire une carte de chaque pile. La plus haute remporte les cartes posées, l’as étant le plus fort. En cas d’égalité, les cartes restent en jeu pour le tirage suivant. Après 26 tirages, la pile qui a remporté le plus de cartes gagne. Si le dernier tirage est à égalité, le pot restant ne compte pour personne.</p>
+<p><strong>Paires.</strong> Retourne deux cartes. Une paire est formée de deux cartes de même valeur. Si elles diffèrent, elles se retournent après un court délai. Retrouve les huit paires en aussi peu d’essais que possible.</p>
+</details>
+<section class="card" aria-label="Table de cartes">
+<div class="controls"><label for="mode">Jeu</label><select id="mode"><option value="bataille">Bataille</option><option value="paires">Paires</option></select>
+<button type="button" id="reset">Rejouer</button></div>
+<p id="status" role="status"></p>
+<section id="battle" aria-label="Bataille">
+<div id="faces" aria-label="Cartes tirées"></div>
+<p id="score"></p>
+<button type="button" id="draw">Tirer les cartes</button>
+</section>
+<div id="pairs" role="group" aria-label="Cartes à retourner" hidden></div>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const suits=['♠','♥','♣','♦'];
+const suitNames=['pique','cœur','trèfle','carreau'];
+const ranks=['2','3','4','5','6','7','8','9','10','V','D','R','A'];
+const mode=el('mode');
+let deck,turn,pot,totals,pairDeck,open,matched,tries,timer;
+function shuffle(items){
+  for(let i=items.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
+function cardFace(node,card){
+  node.textContent=ranks[card.rank]+suits[card.suit];
+  node.setAttribute('aria-label',ranks[card.rank]+' de '+suitNames[card.suit]);
+  node.className='playing'+(card.suit%2?' red':'');
+}
+function battleScore(){
+  el('score').textContent='Toi '+totals[0]+' · Adversaire '+totals[1]+' · Pot '+pot+' · Tirages '+turn+' / 26';
+}
+function draw(){
+  if(turn===26)return;
+  const cards=[deck[turn],deck[turn+26]];
+  turn++;pot+=2;
+  cards.forEach((card,index)=>cardFace(el('faces').children[index],card));
+  const comparison=cards[0].rank-cards[1].rank;
+  let result='Égalité. Les cartes restent en jeu.';
+  if(comparison){
+    const winner=comparison>0?0:1;
+    totals[winner]+=pot;
+    pot=0;
+    result=winner===0?'Tu remportes le pli.':'Ton adversaire remporte le pli.';
+  }
+  if(turn===26){
+    result=totals[0]===totals[1]?'Partie nulle.':totals[0]>totals[1]?'Partie terminée. Tu gagnes.':'Partie terminée. L’adversaire gagne.';
+    if(pot)result+=' Le pot restant ne compte pas.';
+    el('draw').disabled=true;
+    el('reset').focus();
+  }
+  el('status').textContent=result;
+  battleScore();
+}
+function pairScore(){return matched.size/2+' paires sur 8 · '+tries+' essais.';}
+function renderPairs(){
+  [...el('pairs').children].forEach((button,i)=>{
+    if(open.includes(i)||matched.has(i))cardFace(button,pairDeck[i]);
+    else{
+      button.className='playing back';
+      button.textContent='?';
+      button.setAttribute('aria-label','Carte '+(i+1)+' face cachée');
+    }
+    button.setAttribute('aria-disabled',String(open.length===2||open.includes(i)||matched.has(i)));
+  });
+}
+function flip(i){
+  if(open.length===2||open.includes(i)||matched.has(i))return;
+  open.push(i);
+  if(open.length===1){renderPairs();return;}
+  tries++;
+  if(pairDeck[open[0]].rank===pairDeck[i].rank){
+    open.forEach(index=>matched.add(index));open=[];
+    el('status').textContent=(matched.size===16?'Partie terminée. ':'Paire trouvée. ')+pairScore();
+    if(matched.size===16)el('reset').focus();
+    renderPairs();
+    return;
+  }
+  renderPairs();
+  el('status').textContent='Cartes différentes. '+pairScore();
+  timer=setTimeout(()=>{open=[];renderPairs();},850);
+}
+function reset(){
+  clearTimeout(timer);
+  const pairs=mode.value==='paires';
+  el('battle').hidden=pairs;
+  el('pairs').hidden=!pairs;
+  if(pairs){
+    pairDeck=shuffle(Array.from({length:16},(_,i)=>({rank:i%8,suit:Math.floor(i/8)})));
+    open=[];matched=new Set();tries=0;
+    el('pairs').replaceChildren(...pairDeck.map((_,i)=>{
+      const button=document.createElement('button');
+      button.type='button';button.onclick=()=>flip(i);
+      return button;
+    }));
+    renderPairs();el('status').textContent=pairScore();
+  }else{
+    deck=shuffle(suits.flatMap((_,suit)=>ranks.map((_,rank)=>({rank,suit}))));
+    turn=pot=0;totals=[0,0];
+    el('faces').replaceChildren(...[0,1].map(()=>{
+      const card=document.createElement('span');
+      card.className='playing back';card.textContent='?';
+      return card;
+    }));
+    el('draw').disabled=false;battleScore();
+    el('status').textContent='Tire une carte de chaque pile.';
+  }
+}
+el('draw').onclick=draw;
+el('reset').onclick=mode.onchange=reset;
+if(new URLSearchParams(location.search).get('mode')==='paires')mode.value='paires';
+if(location.hash==='#formation')el('formation').open=true;
+reset();
+</script>
+</body>
+</html>
