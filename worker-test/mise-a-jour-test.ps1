@@ -12,7 +12,7 @@ try {
         $node = (Get-Command node.exe -ErrorAction Stop).Source
         & $npm ci
         if ($LASTEXITCODE -ne 0) { throw 'Installation des dépendances échouée.' }
-        & $node '.\workeruild.mjs'
+        & $node '.\worker\build.mjs'
         if ($LASTEXITCODE -ne 0) { throw 'Compilation du Worker de test échouée.' }
     }
     $requiredFiles = @('dist/server/index.js', 'drizzle/0061_message_capture_preferences.sql', 'drizzle/0062_account_pages.sql', 'drizzle/0063_message_replies.sql', 'drizzle/0064_live_heart_totals.sql', 'drizzle/0065_live_session_activity.sql', 'drizzle/0066_live_capacity.sql', 'drizzle/0067_disappearing_messages.sql', 'drizzle/0068_multicamera_studio.sql')
@@ -26,6 +26,7 @@ try {
 
     & $npx wrangler deploy --keep-vars --config wrangler.toml
     if ($LASTEXITCODE -ne 0) { throw 'Le déploiement du Worker de test a échoué.' }
+    Write-Host 'Mise a jour test publiee - Fermeture v2.'
 }
 finally {
     Pop-Location

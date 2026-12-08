@@ -419,29 +419,49 @@ dialog>.surface-tools{position:sticky;top:0;z-index:2;background:inherit}
   top:calc((var(--rail-viewport) + var(--rail-top) - var(--rail-bottom))/2);
   transform:translateY(-50%);
   width:4rem;height:auto;max-height:calc(var(--rail-viewport) - var(--rail-top) - var(--rail-bottom));
-  border:1px solid var(--line);border-radius:1.35rem;overflow:hidden;box-shadow:0 .6rem 2rem #0004
+  --rail-gold:#f3ce79;
+  background:#101a2b;color:var(--rail-gold);border:1px solid var(--rail-gold);
+  border-radius:1.35rem;overflow:hidden;box-shadow:0 .6rem 2rem #0004
 }
 @supports(height:100dvh){#account-drawer[data-profile-rail]{--rail-viewport:100dvh}}
 #account-drawer[data-profile-rail]::backdrop{background:#03071036}
 .profile-rail-content{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.35rem;padding:.35rem;max-height:calc(var(--rail-viewport) - var(--rail-top) - var(--rail-bottom) - 2px)}
-.profile-rail-content nav,.profile-tool-group{display:grid;justify-items:center;align-content:start;gap:.38rem}
-.profile-rail-content nav{width:100%;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:.2rem}
-.profile-rail-content nav::-webkit-scrollbar{display:none}
-.profile-tool-group+.profile-tool-group{border-top:1px solid var(--line);padding-top:.4rem}
-.profile-rail-content .icon-button{width:44px;height:44px;border-radius:.85rem;padding:0}
-.profile-rail-content .icon-button:focus-visible{outline-offset:-2px}
-.profile-rail-content [data-profile-tool]{background:var(--bg);color:var(--ink)}
-.profile-rail-content [data-profile-tool][aria-expanded=true]{border-color:var(--gold);color:var(--gold)}
-.profile-rail-content [data-drawer-close]{border-color:transparent;background:transparent;color:var(--muted)}
-#profile-tool-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,36rem);max-width:100%;max-height:70dvh;padding:1rem 1rem max(1rem,env(safe-area-inset-bottom));border-radius:1.35rem 1.35rem 0 0;background:var(--card,var(--panel));color:var(--ink);box-shadow:0 -.6rem 2rem #0004}
-#profile-tool-sheet::backdrop{background:transparent}
-#profile-tool-sheet[open]{animation:profile-tool-rise .2s ease-out}
-#profile-tool-sheet header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.65rem;margin-bottom:.65rem}
-#profile-tool-sheet header>.icon{width:1.5rem;height:1.5rem;color:var(--gold)}
-#profile-tool-sheet h2{overflow-wrap:anywhere}
-#profile-tool-sheet p{margin:.6rem 0}
-#profile-tool-sheet .profile-setting-link{border:0;padding:.2rem .16rem;background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:.2em;font-weight:700}
-#profile-tool-sheet .profile-setting-link:hover{background:var(--bg)}
+.profile-rail-content nav,.profile-tool-group{display:grid;justify-items:center;align-content:start;gap:.16rem}
+.profile-rail-content nav{width:100%;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9f8358 transparent}
+.profile-tool-group+.profile-tool-group{border-top:1px solid #716042;padding-top:.2rem}
+.profile-rail-content .icon-button{position:relative;width:44px;height:44px;border-radius:.8rem;padding:0;border:1px solid transparent;background:transparent;color:var(--rail-gold)}
+.profile-rail-content .icon-button:hover,.profile-rail-content .icon-button[aria-current=true]{border-color:var(--rail-gold);background:#f3ce7922}
+.profile-rail-content .icon-button:focus-visible{outline:2px solid var(--rail-gold);outline-offset:-2px}
+.profile-rail-content [data-rail-tool=groups]>.icon:first-child{transform:translateX(-5px)}
+.profile-rail-content [data-rail-tool=groups]>.icon:last-child{position:absolute;right:1px;width:12px;height:12px}
+.profile-rail-content [data-rail-pending]{color:#b5a58a}
+.profile-rail-content [data-drawer-close]{border-top-color:#716042}
+#profile-trash{width:min(46rem,calc(100% - 2rem));height:min(42rem,calc(100dvh - 2rem));max-height:none;padding:clamp(1rem,4vw,2rem);background:var(--card,var(--panel));color:var(--ink)}
+#profile-trash[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:1rem}
+#profile-trash header{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+#profile-trash header h2{margin:0}
+.trash-controls{display:flex;align-items:center;gap:.5rem;overflow-x:auto;padding-bottom:.65rem;border-bottom:1px solid var(--line)}
+.trash-controls .pill,.trash-controls select{min-height:44px}
+.trash-controls label{display:flex;align-items:center;gap:.45rem}
+.trash-controls>*{flex:none;white-space:nowrap}
+.trash-controls [aria-pressed=true],.trash-controls [data-filter-applied]{border-color:var(--gold)}
+#profile-trash-search{width:100%;min-height:44px}
+.trash-filter-dialog .composer{display:grid;gap:.75rem}
+.trash-filter-dialog [data-trash-dates]{display:grid;gap:.55rem}
+.trash-filter-dialog [data-trash-dates][hidden]{display:none}
+@media(max-width:560px){
+  .trash-filter-dialog{inset:auto 0 0;margin:0 auto;width:100%;max-width:none;border-radius:1.25rem 1.25rem 0 0;padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+}
+.trash-empty{display:grid;gap:.5rem;align-content:center;justify-items:center;text-align:center;overflow:auto}
+.trash-empty>.icon{width:3.2rem;height:3.2rem;color:var(--ink);opacity:.75}
+.trash-empty p{margin:0;max-width:28rem}
+.rail-rubric-choice{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:.5rem}
+.rail-rubric-choice[aria-current=true]{font-weight:700;border-color:var(--gold)}
+.rail-rubric-choice[hidden]{display:none}
+@media(max-width:560px){
+  #profile-trash{inset:0;margin:0;width:100%;max-width:none;height:100dvh;border-radius:0;padding:max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom))}
+}
+@media (hover:hover) and (pointer:fine){.profile-rail-content nav .icon-button{height:34px}}
 .related-settings{display:flex;flex-wrap:wrap;gap:.45rem;margin-block:.75rem}
 .related-settings button{max-inline-size:100%;white-space:normal}
 .comment-preferences{min-inline-size:0;border:1px solid var(--line);border-radius:.7rem}
@@ -459,16 +479,9 @@ dialog>.surface-tools{position:sticky;top:0;z-index:2;background:inherit}
 .feature-settings fieldset:disabled,.feature-settings label:has(> :disabled),.comment-preferences:disabled,.comment-preferences label:has(> :disabled){opacity:.64}
 .feature-settings fieldset:disabled label:has(> :disabled),.comment-preferences:disabled label:has(> :disabled){opacity:1}
 .feature-settings [data-settings-reset]{justify-self:start;min-block-size:44px}
-[data-reduce-motion] :is(#profile-tool-sheet,#account-drawer,.live-host-signal i,.live-wave-middle,.live-wave-outer){animation:none}
+[data-reduce-motion] :is(#account-drawer,.live-host-signal i,.live-wave-middle,.live-wave-outer){animation:none}
 [data-reduce-motion] .live-tap-heart{animation:none;transform:translate(-50%,-50%)}
 .publication-permission-options:disabled,[data-status-sound-controls]:disabled{opacity:.64}
-#profile-tool-sheet .settings-status{display:inline-block}
-#profile-tool-sheet .solid{width:100%;min-height:44px;margin-top:.45rem}
-#profile-tool-sheet .profile-tool-choices{display:flex;align-items:stretch;gap:.55rem;margin-top:.45rem}
-#profile-tool-sheet .profile-tool-choices .solid{flex:1;margin-top:0}
-#profile-tool-sheet .profile-tool-choices .icon-button{flex:none;width:44px}
-@keyframes profile-tool-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){#profile-tool-sheet[open]{animation:none}}
 #account-drawer[data-profile-rail][open]{animation-name:profile-tools-slide}
 @keyframes profile-tools-slide{from{transform:translate(100%,-50%)}to{transform:translate(0,-50%)}}
 .preferences-search{margin:1rem 0;max-width:39rem;scroll-margin-block-start:4rem}
@@ -1375,7 +1388,18 @@ const icons = {
   statusShare:'<path d="M14 4v5c-7 0-11 4-11 10 3-3 6-5 11-5v5l7-8z"/>',
   share:'<path d="M12 16V3m-5 5 5-5 5 5M5 12v8h14v-8"/>',
   repost:'<path d="m4 8 4-4 4 4M8 4v11a3 3 0 0 0 3 3m9-2-4 4-4-4m4 4V9a3 3 0 0 0-3-3"/>',
-  bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>'
+  bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+  messageTray:'<path d="M3 13 6 5h12l3 8v6H3zm0 0h5l2 3h4l2-3h5"/>',
+  messageTrays:'<path d="M5 11 8 4h10l3 7v6H5zm0 0h5l1 3h4l1-3h5M2 9v11h16"/>',
+  messageTag:'<path d="M3 4h8l10 10-7 7L3 10zM7 8h.01"/>',
+  messageStar:'<path d="m12 3 2.8 5.7 6.2 1-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.7l6.2-1z"/>',
+  messageBag:'<path d="M5 8h14l1 13H4zm4 2V6a3 3 0 0 1 6 0v4"/>',
+  messageScheduled:'<path d="m3 5 16 6-9 4-7 4 3-7-3-7zm3 7h6"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/>',
+  messageOutbox:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m8 8 8 4-8 4 2-4z"/>',
+  messageDraft:'<path d="M6 3h8l4 4v14H6zm8 0v5h4"/>',
+  messageSpam:'<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v6m0 4h.01"/>',
+  messageTrash:'<path d="M4 6h16m-11 0V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/>',
+  messageSubscriptions:'<rect x="2" y="4" width="19" height="14" rx="2"/><path d="m4 6 7 5 7-5"/><circle cx="18" cy="17" r="4" fill="#101a2b"/><path d="M16.5 17h3"/>'
 };
 const icon = name => '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">'+icons[name]+'</svg>';
 const buttonLabel = (name, label) => '<span class="button-label">'+icon(name)+escapeHTML(label)+'</span>';
@@ -2807,7 +2831,7 @@ function profile(){
 let promotionOffer=null;
 const mail = {code:null,messages:[],contacts:[],query:'',adding:false,target:null,body:'',recipient:'',pending:null,error:'',loaded:false,loading:false,sending:false};
 let inboxFilter='all', inboxGroups=[], inboxGroupInvitations=[], inboxArchivesList=[], inboxGroupsError='';
-const inboxFilters=[['all','Tous','apps'],['unread','Non lus','inbox'],['favorite','Favoris','bookmark'],['group','Groupes','group'],['channel','Chaînes','liveBroadcast'],['direct','Individuels','user'],['archived','Archivés','inboxArchive']];
+const inboxFilters=[['all','Tous','apps'],['unread','Non lus','inbox'],['favorite','Favoris','bookmark'],['group','Groupes','group'],['channel','Chaînes','liveBroadcast'],['direct','Individuels','user'],['archived','Archivés','inboxArchive'],['sent','Envoyés','chatSend'],['all-history','Tous les messages','messageTrays']];
 const inboxArchived=(kind,id)=>inboxArchivesList.some(item=>item.kind===kind&&item.thread_id===id);
 function iconButton(glyph,label,attributes,decoration=''){
   const name=escapeHTML(label);
@@ -3307,7 +3331,9 @@ function unreadFilterCountLabel(){
 }
 function inboxFilterBar(){
   const count=unreadFilterCountLabel();
-  const filters=[...inboxFilters.filter(([id])=>!inboxFilterHidden(id)),...customInboxLists().map(({id,name})=>[id,name])];
+  const builtIn=inboxFilters.filter(([id])=>!inboxFilterHidden(id)&&
+    (!['sent','all-history'].includes(id)||id===inboxFilter));
+  const filters=[...builtIn,...customInboxLists().map(({id,name})=>[id,name])];
   return '<div class="inbox-filters" role="group" aria-label="Filtrer les conversations">'+
     filters.map(([id,label,glyph])=>{
       const attributes='data-inbox-filter-choice="'+escapeHTML(id)+'" aria-pressed="'+(inboxFilter===id)+'"';
@@ -4725,17 +4751,19 @@ function inboxResults(){
   for(const message of mail.messages){
     if(!messageIsVisible(message))continue;
     if(!latest.has(message.code))latest.set(message.code,message);
+    if(inboxFilter==='sent'&&!message.outgoing)continue;
     if(!matching.has(message.code)&&normalize(message.name+' '+message.body).includes(query))matching.set(message.code,message);
   }
   if(inboxFilter==='favorite')return favoriteInboxResults(matching,normalize,query);
   const customList=findCustomInboxList(inboxFilter);
   if(customList)return customInboxResults(customList,matching,query);
   const wantsArchived=inboxFilter==='archived';
+  const includeArchives=inboxFilter==='all-history'||inboxFilter==='sent';
   const onlyUnread=inboxFilter==='unread';
   if(onlyUnread)for(const message of unreadPreviews){
     if(!latest.has(message.code)&&normalize(message.name+' '+message.body).includes(query))matching.set(message.code,message);
   }
-  const threads=inboxFilter==='group'?'':[...matching.values()].filter(message=>inboxArchived('direct',message.code)===wantsArchived&&(!onlyUnread||unreadByContact.get(message.code)>0)).sort((a,b)=>Number(Boolean(directOptions.get(b.code)?.pinned))-Number(Boolean(directOptions.get(a.code)?.pinned))).map(message=>{
+  const threads=inboxFilter==='group'?'':[...matching.values()].filter(message=>(includeArchives||inboxArchived('direct',message.code)===wantsArchived)&&(!onlyUnread||unreadByContact.get(message.code)>0)).sort((a,b)=>Number(Boolean(directOptions.get(b.code)?.pinned))-Number(Boolean(directOptions.get(a.code)?.pinned))).map(message=>{
     const selected=selectedInboxChats?.has(message.code);
     const control=selectedInboxChats?' inbox-select-row" data-select-inbox-chat="'+escapeHTML(message.code)+'" aria-pressed="'+selected+'"><span class="inbox-select-circle" aria-hidden="true">'+(selected?'✓':'')+'</span>':'" data-contact="'+escapeHTML(message.code)+'">';
     return '<div class="inbox-thread-entry"><button type="button" class="thread inbox-row'+control+inboxContactPhoto(message)+'<div><strong>'+escapeHTML(message.name)+(directOptions.get(message.code)?.pinned?' '+icon('inboxPin'):'')+'</strong><span'+messageExpiryAttribute(message.expires_at)+'>'+escapeHTML(message.body)+'</span></div><div class="inbox-read-status"><time>'+new Date(message.created_at).toLocaleDateString('fr',{day:'numeric',month:'short'})+'</time>'+inboxReadIndicator(message.code)+'</div></button>'+(selectedInboxChats?'':directOptionsButton(message.code))+'</div>';
@@ -4745,8 +4773,8 @@ function inboxResults(){
   const saved=new Set(mail.contacts.map(contact=>contact.code));
   const suggestions=query?'':[...latest.values()].filter(message=>!saved.has(message.code)).slice(0,3).map(message=>
     '<div class="contact-row"><strong>'+escapeHTML(message.name)+'</strong><button class="pill" data-save-contact="'+escapeHTML(message.code)+'">Ajouter</button></div>').join('');
-  const groups=onlyUnread||selectedInboxChats||inboxFilter==='direct'?'':inboxGroups
-    .filter(group=>inboxArchived('group',group.id)===wantsArchived&&normalize(group.name+' '+(group.last_body??'')).includes(query))
+  const groups=onlyUnread||selectedInboxChats||['direct','sent'].includes(inboxFilter)?'':inboxGroups
+    .filter(group=>(includeArchives||inboxArchived('group',group.id)===wantsArchived)&&normalize(group.name+' '+(group.last_body??'')).includes(query))
     .map(group=>{
       const preview=group.last_body?'<span'+messageExpiryAttribute(group.last_expires_at)+'>'+escapeHTML(group.last_body)+'</span>':'';
       const date=group.last_at?'<time>'+new Date(group.last_at).toLocaleDateString('fr',{day:'numeric',month:'short'})+'</time>':'';
@@ -8790,16 +8818,6 @@ const walletSettingsViews=[
   ['recharge','Recharge','refresh','Ouvre les options de recharge de test.'],
   ['history','Historique','clock','Consulte tes opérations et cadeaux de test.']
 ];
-const profileSettingLinks={
-  wallet:[['jetons','wallet-home'],['recharges','wallet-recharge'],['historique','wallet-history']],
-  activity:[['historiques du compte','activity'],['règles de conservation','activity']],
-  offline:[['contenus téléchargeables','offline'],['gestion du stockage','storage']],
-  qr:[['code QR','qr'],['visibilité du lien','qr']],
-  business:[['accès','business'],['vérification','business'],['outils du compte professionnel','business']],
-  performance:[['statistiques des publications','performance']],
-  promotion:[['simulation','promotion'],['campagne Live','promotion']],
-  preferences:[['réglages du compte','account'],['visibilité','visibility'],['messagerie','messages']]
-};
 function settingsJump(target,label){
   return '<button type="button" class="pill" data-go-profile-setting="'+target+'">'+escapeHTML(label)+'</button>';
 }
@@ -8842,71 +8860,243 @@ document.addEventListener('click',event=>{
   if(dialog&&dialog!==accountDrawer)dialog.close();
   openProfileSetting(button.dataset.goProfileSetting);
 });
-function profileToolDescription(tool){
-  return profileSettingLinks[tool.id].reduce((description,[word,target])=>{
-    const label=escapeHTML(word);
-    return description.replace(label,()=>'<button type="button" class="profile-setting-link" data-go-profile-setting="'+target+'">'+label+'</button>');
-  },escapeHTML(tool.description));
-}
+const profileRailSections=[
+  [['boxes','messageTrays','Toutes les boîtes'],['all','messageTray','Principale'],['groups','group','Groupes'],['promotions','messageTag','Promotions',true]],
+  [['favorite','messageStar','Favoris'],['snoozed','clock','Mis en attente',true],['purchases','messageBag','Achats et recharges de test']],
+  [['sent','chatSend','Envoyés · messages directs'],['scheduled','messageScheduled','Programmés',true],['outbox','messageOutbox','Boîte d’envoi',true],['drafts','messageDraft','Brouillons',true],['all-history','messageTrays','Tous les messages']],
+  [['spam','messageSpam','Indésirables',true],['trash','messageTrash','Corbeille'],['subscriptions','messageSubscriptions','Gérer les abonnements']],
+  [['new-list','create','Créer une liste'],['settings','settings','Paramètres'],['feedback','comment','Envoyer un avis',true],['help','help','Aide']]
+];
 function profileToolsMarkup(){
-  return '<nav aria-label="Raccourcis du profil">'+profileTools.map(group=>
-    '<div class="profile-tool-group">'+group.map(({id,glyph,label})=>
-      iconButton(glyph,label,'data-profile-tool="'+id+'" aria-haspopup="dialog" aria-expanded="false"')
-    ).join('')+'</div>'
+  const filters=customInboxLists().map(({id,name})=>['list:'+id,'messageTag',name]);
+  const sections=filters.length?[...profileRailSections,filters]:profileRailSections;
+  return '<nav aria-label="Raccourcis de Charlie’s Angel TV">'+sections.map(group=>
+    '<div class="profile-tool-group">'+group.map(([action,glyph,label,pending])=>{
+      const filter=action.startsWith('list:')?action.slice(5):action;
+      return iconButton(glyph,label+(pending?' · En préparation':''),'data-rail-tool="'+escapeHTML(action)+'"'+
+        (['groups','trash','boxes'].includes(action)?' aria-haspopup="dialog"':'')+(filter===inboxFilter?' aria-current="true"':'')+
+        (pending?' data-rail-pending':''),action==='groups'?icon('statusNext'):'');
+    }).join('')+'</div>'
   ).join('')+'</nav>';
 }
-function openProfileToolSheet(trigger){
-  const tool=profileTools.flat().find(item=>item.id===trigger.dataset.profileTool);
-  if(!tool||$('profile-tool-sheet'))return;
+function openRailInboxFilter(filter){
+  if(mail.sending||mail.adding){
+    openProfileRailDialog('Messages','Attends la fin de l’envoi avant de changer de boîte.');
+    return;
+  }
+  accountDrawer.close();
+  navigateToPage('inbox');
+  selectedInboxChats=null;
+  inboxFilter=filter;
+  void handleMail('back');
+  if(filter==='channel'||findCustomInboxList(filter))void loadInboxChannels();
+}
+function railDialogCloseButton(label){
+  const name=escapeHTML(label);
+  return '<form method="dialog"><button type="submit" class="pill icon-button" aria-label="'+name+'" title="'+name+
+    '" data-rail-dialog-close>'+icon('close')+'</button></form>';
+}
+function dismissRailDialog(dialog,event){
+  if(dismissOnBackdrop(dialog,event))return true;
+  if(!event.target.closest('[data-rail-dialog-close]'))return false;
+  event.preventDefault();
+  dialog.close();
+  return true;
+}
+function openProfileRailDialog(title,message,choices=[],current=''){
   const dialog=document.createElement('dialog');
-  dialog.id='profile-tool-sheet';
-  dialog.setAttribute('aria-labelledby','profile-tool-sheet-title');
-  dialog.setAttribute('aria-describedby','profile-tool-sheet-description');
-  const description=profileToolDescription(tool);
-  dialog.innerHTML='<header>'+icon(tool.glyph)+'<h2 id="profile-tool-sheet-title">'+escapeHTML(tool.label)+'</h2>'+
-    iconButton('close','Fermer','data-close-profile-tool')+'</header>'+
-    '<small class="settings-status" data-stage="'+tool.stage+'">'+settingsStageLabels[tool.stage]+'</small>'+
-    '<p id="profile-tool-sheet-description">'+description+'</p>'+
-    (tool.actionLabel?'<div class="profile-tool-choices">'+
-      (tool.id==='preferences'?iconButton('search','Rechercher un réglage','data-go-profile-setting="search"'):'')+
-      '<button type="button" class="solid" data-launch-profile-tool>'+
-      escapeHTML(tool.id==='preferences'&&state.page==='preferences'?'Revenir aux paramètres':tool.actionLabel)+'</button></div>':'');
-  let launching=false;
+  dialog.className='inbox-search-dialog';
+  dialog.setAttribute('aria-labelledby','profile-rail-dialog-title');
+  dialog.innerHTML='<header><h2 id="profile-rail-dialog-title">'+escapeHTML(title)+'</h2>'+
+    railDialogCloseButton('Fermer')+'</header>'+
+    (message?'<p>'+escapeHTML(message)+'</p>':'')+
+    (choices.length?'<label class="visually-hidden" for="rail-rubric-search">Rechercher une rubrique</label>'+
+      '<input type="search" class="search" id="rail-rubric-search" placeholder="Rechercher une rubrique">'+
+      '<div class="drawer-links">'+choices.map(([filter,label,glyph])=>
+        '<button type="button" class="pill rail-rubric-choice" data-rail-filter="'+escapeHTML(filter)+'"'+
+        (filter===current?' aria-current="true"':'')+'>'+buttonLabel(glyph,label)+
+        (filter===current?'<span aria-hidden="true">✓</span>':'')+'</button>').join('')+'</div>'+
+      '<p role="status" data-rail-no-results hidden>Aucune rubrique trouvée.</p>':'');
+  const search=dialog.querySelector('#rail-rubric-search');
+  if(search)search.addEventListener('input',()=>{
+    const query=normalizeChannelText(search.value);
+    const buttons=[...dialog.querySelectorAll('[data-rail-filter]')];
+    for(const button of buttons)button.hidden=!normalizeChannelText(button.textContent).includes(query);
+    dialog.querySelector('[data-rail-no-results]').hidden=buttons.some(button=>!button.hidden);
+  });
   dialog.addEventListener('click',event=>{
-    if(dismissOnBackdrop(dialog,event))return;
-    if(event.target.closest('[data-close-profile-tool]')){dialog.close();return;}
-    const settingsLink=event.target.closest('[data-go-profile-setting]');
-    if(settingsLink){
-      event.stopPropagation();
-      launching=true;
-      dialog.close();
-      openProfileSetting(settingsLink.dataset.goProfileSetting);
+    if(dismissRailDialog(dialog,event))return;
+    const choice=event.target.closest('[data-rail-filter]');
+    if(!choice)return;
+    const filter=choice.dataset.railFilter;
+    dialog.close();
+    if(filter===current)return;
+    if(messagesLocked()){openMessageLock();return;}
+    if(mail.sending||mail.adding){
+      openProfileRailDialog('Messages','Attends la fin de l’envoi avant de changer de boîte.');
       return;
     }
-    if(!event.target.closest('[data-launch-profile-tool]'))return;
-    launching=true;
-    dialog.close();
-    if(tool.id==='wallet')void openWallet();
-    if(tool.id==='offline')void openPublicationLibrary();
-    if(tool.id==='promotion')promotionDemo();
-    if(tool.id==='performance'){
-      leaveDrawerForPage('performance');
-      openInsights();
-    }
-    if(tool.id==='preferences'){
-      if(state.page==='preferences'){accountDrawer.close();return;}
-      leaveDrawerForPage('preferences');
-      navigateToPage('preferences');
-    }
+    openRailInboxFilter(filter);
   });
-  dialog.addEventListener('close',()=>{
-    dialog.remove();
-    trigger.setAttribute('aria-expanded','false');
-    if(!launching&&accountDrawer.open)trigger.focus({preventScroll:true});
-  },{once:true});
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);
   dialog.showModal();
-  trigger.setAttribute('aria-expanded','true');
+}
+function profileRailRubrics(){
+  return [
+    ['all','Principale','messageTray'],['direct','Individuels','user'],
+    ['group','Groupes','group'],['channel','Chaînes','liveBroadcast'],
+    ['favorite','Favoris','messageStar'],['sent','Envoyés','chatSend'],
+    ['archived','Archivés','inboxArchive'],['all-history','Tous les messages','messageTrays'],
+    ...(messagesLocked()?[]:customInboxLists().map(({id,name})=>[id,name,'messageTag']))
+  ];
+}
+const trashFilterLabels={from:'De',to:'À',attachment:'Pièce jointe',date:'Date'};
+const trashAttachmentChoices=[
+  ['','Toutes'],['any','Avec pièce jointe'],['document','Document'],['presentation','Présentation'],
+  ['spreadsheet','Tableur'],['image','Image'],['pdf','PDF'],['video','Vidéo'],['audio','Audio']
+];
+const trashDateChoices=[
+  ['','Toutes les dates'],['week','Plus d’une semaine'],['month','Plus d’un mois'],
+  ['six-months','Plus de six mois'],['year','Plus d’un an'],['custom','Période personnalisée']
+];
+function openTrashFilter(trigger,filters,update){
+  const key=trigger.dataset.trashFilter;
+  const title=trashFilterLabels[key];
+  const dialog=document.createElement('dialog');
+  dialog.className='inbox-search-dialog trash-filter-dialog';
+  dialog.setAttribute('aria-labelledby','trash-filter-title');
+  const options=key==='attachment'?trashAttachmentChoices:key==='date'?trashDateChoices:null;
+  const field=options?'<label>'+title+'<select name="value">'+options.map(([value,label])=>
+    '<option value="'+value+'"'+(value===filters[key]?' selected':'')+'>'+label+'</option>').join('')+'</select></label>':
+    '<label>Nom ou e-mail<input name="value" type="search" maxlength="160" value="'+escapeHTML(filters[key])+'"></label>';
+  dialog.innerHTML='<header><h2 id="trash-filter-title">'+title+'</h2>'+
+    railDialogCloseButton('Fermer')+'</header><form class="composer" data-trash-filter-form>'+field+
+    (key==='date'?'<div data-trash-dates hidden><label>Du<input type="date" name="start" value="'+escapeHTML(filters.start)+'"></label>'+
+      '<label>Au<input type="date" name="end" value="'+escapeHTML(filters.end)+'"></label></div>':'')+
+    '<div class="drawer-links"><button class="solid" type="submit">Appliquer</button>'+
+    '<button class="pill" type="button" data-clear-trash-filter>Effacer le filtre</button></div></form>';
+  const form=dialog.querySelector('[data-trash-filter-form]');
+  const dateFields=form.querySelector('[data-trash-dates]');
+  const fieldValue=form.elements.namedItem('value');
+  const syncDates=()=>{
+    if(!dateFields)return;
+    const custom=fieldValue.value==='custom';
+    const {start,end}=form.elements;
+    dateFields.hidden=!custom;
+    start.disabled=end.disabled=!custom;
+    start.required=end.required=custom;
+    end.min=start.value;
+    start.max=end.value;
+  };
+  syncDates();
+  form.addEventListener('change',syncDates);
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const data=new FormData(form);
+    filters[key]=String(data.get('value')??'').trim();
+    if(key==='date'){
+      filters.start=String(data.get('start')??'');
+      filters.end=String(data.get('end')??'');
+    }
+    update();
+    dialog.close();
+  });
+  dialog.querySelector('[data-clear-trash-filter]').addEventListener('click',()=>{
+    filters[key]='';
+    if(key==='date')filters.start=filters.end='';
+    update();
+    dialog.close();
+  });
+  dialog.addEventListener('click',event=>dismissRailDialog(dialog,event));
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+function openProfileTrash(){
+  if($('profile-trash'))return;
+  const dialog=document.createElement('dialog');
+  dialog.id='profile-trash';
+  dialog.setAttribute('aria-labelledby','profile-trash-title');
+  dialog.innerHTML='<header><div><h2 id="profile-trash-title">Corbeille</h2>'+
+    '<small class="muted">Test · Fermeture v2</small></div>'+
+    railDialogCloseButton('Fermer la corbeille')+'</header>'+
+    '<label class="visually-hidden" for="profile-trash-search">Rechercher dans la corbeille</label>'+
+    '<input id="profile-trash-search" class="search" type="search" placeholder="Rechercher dans la corbeille">'+
+    '<div class="trash-controls"><label class="visually-hidden" for="profile-trash-type">Type d’élément supprimé</label>'+
+    '<select id="profile-trash-type"><option value="all">Tous les éléments</option>'+
+    '<option value="games">Jeux</option><option value="media">Médias</option><option value="groups">Groupes</option></select>'+
+    Object.entries(trashFilterLabels).map(([key,label])=>
+      '<button class="pill" type="button" data-trash-filter="'+key+'" aria-haspopup="dialog">'+label+' <span aria-hidden="true">⌄</span></button>').join('')+
+    '<button class="pill" type="button" data-trash-toggle aria-pressed="false">Non lus</button>'+
+    '<button class="pill" type="button" data-trash-toggle aria-pressed="false">Exclure les mises à jour du calendrier</button></div>'+
+    '<div class="trash-empty">'+icon('messageTrash')+
+    '<p role="status" data-trash-status>Aucun élément à afficher.</p>'+
+    '<p class="muted">Cet espace est réservé aux éléments supprimés, en attente d’une décision finale ou de l’échéance de conservation. La gestion de ces éléments est en préparation.</p></div>';
+  const emptyText={all:'Aucun élément à afficher.',games:'Aucun jeu à afficher.',
+    media:'Aucun média à afficher.',groups:'Aucun groupe à afficher.'};
+  const filters={from:'',to:'',attachment:'',date:'',start:'',end:''};
+  const search=dialog.querySelector('#profile-trash-search');
+  const type=dialog.querySelector('#profile-trash-type');
+  const status=dialog.querySelector('[data-trash-status]');
+  const buttons=dialog.querySelectorAll('[data-trash-filter]');
+  const toggles=dialog.querySelectorAll('[data-trash-toggle]');
+  const refresh=()=>{
+    for(const button of buttons){
+      const key=button.dataset.trashFilter;
+      const value=filters[key];
+      const label=trashFilterLabels[key];
+      const display=key==='attachment'?trashAttachmentChoices.find(choice=>choice[0]===value)?.[1]:
+        key==='date'?(value==='custom'?filters.start+' – '+filters.end:trashDateChoices.find(choice=>choice[0]===value)?.[1]):value;
+      button.toggleAttribute('data-filter-applied',Boolean(value));
+      button.textContent=value?label+' · '+display:label+' ⌄';
+    }
+    const active=search.value.trim()||Object.keys(trashFilterLabels).some(key=>filters[key])||
+      [...toggles].some(button=>button.getAttribute('aria-pressed')==='true');
+    status.textContent=active?'Aucun résultat à afficher avec ces filtres.':emptyText[type.value];
+  };
+  search.addEventListener('input',refresh);
+  type.addEventListener('change',refresh);
+  for(const button of buttons)button.addEventListener('click',()=>openTrashFilter(button,filters,refresh));
+  for(const button of toggles)button.addEventListener('click',()=>{
+    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
+    refresh();
+  });
+  dialog.addEventListener('click',event=>dismissRailDialog(dialog,event));
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+async function runProfileRailAction(trigger){
+  const action=trigger.dataset.railTool;
+  if(trigger.hasAttribute('data-rail-pending')){
+    openProfileRailDialog(trigger.getAttribute('aria-label').split(' · ')[0],'Cette rubrique est en préparation.');
+    return;
+  }
+  if(action==='trash'){openProfileTrash();return;}
+  if(action==='settings'){openProfileSetting('search');return;}
+  if(action==='help'){
+    openProfileRailDialog('Aide','Ouvre Groupes pour retrouver tes conversations de groupe. Utilise le bouton + pour créer une liste de contacts, de groupes ou de chaînes.');
+    return;
+  }
+  if(action==='purchases'){await openWallet('history');return;}
+  if(messagesLocked()){openMessageLock();return;}
+  if(action==='subscriptions'){openRelationships();return;}
+  if(action==='groups'){await openGroups('mine');return;}
+  if(action==='boxes'){
+    openProfileRailDialog('Toutes les boîtes','',profileRailRubrics(),state.page==='inbox'&&mail.target===null?inboxFilter:'');
+    return;
+  }
+  if(action==='new-list'){
+    trigger.disabled=true;
+    try{
+      await Promise.all([loadInbox(),refreshInboxSections(),loadInboxChannels()]);
+      if(accountDrawer.open&&trigger.isConnected&&!messagesLocked())openInboxListEditor();
+    }finally{trigger.disabled=false;}
+    return;
+  }
+  const filter=action.startsWith('list:')?action.slice(5):action;
+  if(inboxFilters.some(([id])=>id===filter)||findCustomInboxList(filter))openRailInboxFilter(filter);
 }
 function preferences(){
   const action=(symbol,label,action,description='',target='')=>settingsEntry(symbol,label,'available',description,'data-preferences-action="'+action+'"',target);
@@ -9820,10 +10010,10 @@ function showAccountDrawer(panel='menu',position){
   accountDrawer.dataset.side=fromProfile?'right':'left';
   accountDrawer.toggleAttribute('data-profile-rail',panel==='profileTools');
   if(panel==='profileTools'){
-    accountDrawer.innerHTML='<div class="profile-rail-content"><h2 class="visually-hidden" id="account-drawer-title">Outils du profil</h2>'+
-      profileToolsMarkup()+iconButton('close','Fermer les outils du profil','data-drawer-close')+'</div>';
+    accountDrawer.innerHTML='<div class="profile-rail-content"><h2 class="visually-hidden" id="account-drawer-title">Raccourcis</h2>'+
+      profileToolsMarkup()+iconButton('close','Fermer les raccourcis','data-drawer-close')+'</div>';
     accountDrawer.scrollTop=position?.scrollTop??0;
-    if(accountDrawer.open)accountDrawer.querySelector('[data-profile-tool]')?.focus({preventScroll:true});
+    if(accountDrawer.open)accountDrawer.querySelector('[data-rail-tool]')?.focus({preventScroll:true});
     return;
   }
   const isMessaging=panel==='messageSettings'||panel==='conversationSettings';
@@ -9981,8 +10171,8 @@ accountDrawer.addEventListener('click',async event=>{
   if(event.target.closest('[data-open-account-hub]')){openDrawerPanel('accountHub');return;}
   const hubAction=event.target.closest('[data-account-hub-action]');
   if(hubAction){handleAccountHubAction(hubAction);return;}
-  const tool=event.target.closest('[data-profile-tool]');
-  if(tool){openProfileToolSheet(tool);return;}
+  const tool=event.target.closest('[data-rail-tool]');
+  if(tool){await runProfileRailAction(tool);return;}
   const pin=event.target.closest('[data-drawer-pin]');
   if(pin){toggleDrawerShortcutPin(pin);return;}
   const action=event.target.closest('[data-account-action]')?.dataset.accountAction;
@@ -10414,7 +10604,7 @@ function renderPageShortcuts(){
   const hasProfileTools=state.page==='user'||state.page==='preferences';
   pageShortcuts.innerHTML=(editLabel?iconButton('edit',editLabel,'data-page-shortcut="page-edit"'):'')+
     actions.map(([id,label,glyph])=>iconButton(glyph,label,'data-page-shortcut="'+id+'"')).join('')+
-    (hasProfileTools?iconButton('pageMenu','Outils du profil','id="profile-tools-trigger" data-page-shortcut="profile-tools" aria-haspopup="dialog" aria-controls="account-drawer" aria-expanded="'+(accountDrawer.open&&accountDrawerTrail[0]?.panel==='profileTools')+'"'):
+    (hasProfileTools?iconButton('pageMenu','Raccourcis','id="profile-tools-trigger" data-page-shortcut="profile-tools" aria-haspopup="dialog" aria-controls="account-drawer" aria-expanded="'+(accountDrawer.open&&accountDrawerTrail[0]?.panel==='profileTools')+'"'):
       actions.length&&(state.page!=='inbox'||mail.target!==null||!mail.loaded||messagesLocked())?iconButton('pageMenu','Paramètres · '+screens[state.page],'id="page-settings-shortcut" data-page-shortcut="page-settings"'):'');
 }
 pageShortcuts.addEventListener('click',event=>{
@@ -12590,12 +12780,16 @@ async function openGroups(view='list',filterName=null){
     return;
   }
   try{
-    const listing=view==='list'||view==='manage';
-    const result=await groupRequest(null,listing?null:view);
+    const listing=['list','manage','mine'].includes(view);
+    const result=await groupRequest(null,listing?null:view,view==='mine');
     if(!groupDialog.open||generation!==groupGeneration)return;
     if(!listing)currentGroupRoom=result;
     const managed=view==='manage'?result.groups.filter(group=>group.state==='admin'):null;
-    const content=managed?'<h3>Groupes que j’administre</h3>'+
+    const memberships=view==='mine'?result.groups.filter(group=>['admin','approved','invited'].includes(group.state)):null;
+    const content=memberships?'<h3>Mes groupes</h3>'+
+      (memberships.length?memberships.map(groupCard).join(''):'<p>Tu n’as pas encore de groupe.</p>')+
+      '<div class="group-tools"><button class="pill" data-group-nav="list">Tous les groupes</button><button class="solid" data-group-nav="create">Créer un groupe</button></div>':
+      managed?'<h3>Groupes que j’administre</h3>'+
       (managed.length?managed.map(groupCard).join(''):'<p>Tu n’administres aucun groupe.</p>'):
       listing?groupsList(result,filterName)+
         relatedSettings(['temporary-groups','Règles des groupes temporaires'],['relationships','Relations et comptes bloqués']):groupRoom(result,view);
@@ -13072,7 +13266,7 @@ function addSurfaceTools(container,key,text,close){
 }
 function decorateOpenSurfaces(){
   for(const dialog of document.querySelectorAll('dialog[open]')){
-    if(dialog.matches('[data-profile-rail],#profile-tool-sheet,#account-session-dialog'))continue;
+    if(dialog.matches('[data-profile-rail],#account-session-dialog'))continue;
     addSurfaceTools(dialog,dialog.id,helpForDialog(dialog),()=>dialog.close());
     const tools=dialog.querySelector(':scope > .surface-tools');
     if(!tools)continue;

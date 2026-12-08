@@ -1,6 +1,35 @@
 # Mise à jour cumulée de Charlie’s Angel TV
 
-Cette archive contient le Worker de test compilé et les migrations D1 jusqu’à `0067_disappearing_messages.sql`.
+Cette archive contient le Worker Cloudflare de test compilé et ses 69 migrations D1, de `0000_profiles.sql` à `0068_multicamera_studio.sql`. Elle reprend la mise à jour de la barre latérale compacte et ajoute l’aperçu de la Corbeille.
+
+### Contenu de cette mise à jour
+
+- **Test · Fermeture v2** apparaît sous le titre **Corbeille**. Le script PowerShell affiche également « Mise a jour test publiee - Fermeture v2. » après un déploiement réussi.
+
+- Les croix **X** ferment la Corbeille, le sélecteur de rubriques et les fenêtres de filtres. Fermer un filtre ramène à la Corbeille.
+
+- **Profil → ☰ → Corbeille** ouvre un écran de test. Choisissez Jeux, Médias ou Groupes dans le filtre Type.
+- Dans la Corbeille, le sélecteur propose **Tous les éléments**, **Jeux**, **Médias** et **Groupes**. La Corbeille s’ouvre depuis sa propre icône, à côté des autres raccourcis de la barre latérale.
+- Les filtres **De**, **À**, **Pièce jointe**, **Date**, **Non lus** et **Exclure les mises à jour du calendrier** sont essayables sur l’écran vide. La date permet une période personnalisée. La recherche et les sélections restent dans l’écran de test.
+- Cette mise à jour concerne l’interface. Les éléments supprimés, la restauration et la durée de conservation restent à définir. Aucune migration nouvelle.
+
+### Barre latérale
+
+- **Profil → ☰** ouvre la barre verticale d’icônes à droite. Survolez une icône pour lire son nom sur ordinateur.
+- **Groupes** et son chevron ouvrent les groupes rejoints, administrés et les invitations. **+** ouvre la création d’une liste personnalisée. Une liste nommée « Importants » peut être créée avec ce bouton.
+- **Toutes les boîtes**, **Principale**, **Favoris**, **Envoyés** et **Tous les messages** accèdent aux vues de la messagerie. **Envoyés** affiche les conversations directes à partir des messages sortants chargés.
+- **Achats** ouvre l’historique du portefeuille de test. **Gérer les abonnements** ouvre les options de suivi dans Relations et contacts.
+- **Promotions**, **Mis en attente**, **Programmés**, **Boîte d’envoi**, **Brouillons**, **Indésirables** et **Envoyer un avis** affichent « En préparation ». Cette mise à jour n’ajoute aucune migration.
+
+### Fonctions reprises de la version Avatar doré v2
+
+- **Profil → petit avatar → Mon compte → avatar doré** ouvre **Comptes, pages et groupes**. Le panneau affiche le compte connecté et la page active.
+- **Changer de compte** ouvre la reconnexion Cloudflare Access. Le navigateur utilise une session à la fois.
+- **Changer de page** ouvre les pages du compte actif. **Créer une page** ouvre le formulaire existant. **Gérer mes pages** donne accès aux pages du compte.
+- **Créer un groupe** donne accès au formulaire de groupe permanent et au dossier d’appel de groupe temporaire. **Gérer mes groupes** affiche les groupes administrés par le compte.
+- Les boutons **Appeler** et **Appeler le groupe** figurent dans les conversations Messages. Les autres fonctions cumulées du Worker incluent les médias de groupe, les messages éphémères et le Studio multicaméra.
+
+Le bouton central **Bibliothèque de médias** et la planification d’événements éphémères restent à intégrer. Les fiches **Médias et liens** des conversations restent disponibles dans le Worker.
 
 ## Mise à jour sous Windows
 
@@ -14,7 +43,7 @@ Le script vérifie la cible de test, applique les migrations D1 en attente et la
 
 ## Parcours à vérifier
 
-- **Menu du compte → Changer de page** ouvre le sélecteur et permet de créer une page liée au compte principal. Le profil, les publications, les commentaires et les directs utilisent l’identité sélectionnée. Messages et les réglages du compte restent associés à la connexion principale.
+- **Mon compte → avatar doré → Pages → Changer de page** ouvre le sélecteur et permet de créer une page liée au compte principal. Le profil, les publications, les commentaires et les directs utilisent l’identité sélectionnée. Messages et les réglages du compte restent associés à la connexion principale.
 - **Live** affiche **Suivre**, le total de cœurs reçus pendant le direct et le nombre de spectateurs. Les trois raccourcis ouvrent **Partages et codes**, **Interactions** et **Cadeaux**. Le bilan de fin signale les tentatives de réutilisation d’un code individuel par un autre compte. Les actions de suivi et les sous-menus détaillés restent à intégrer. **Live** ouvre le carrousel horizontal avec **Mon Live** en tête. Ouvre un direct en plein écran, balaie vers le haut ou le bas sur l’image pour changer de direct, puis touche **Quitter** pour retrouver ta position dans le carrousel. Vérifie l’image, le son et le balayage avec un deuxième compte.
 - **Statuts → Choisir un son** permet d’ajouter un son à une photo ou une vidéo. L’aperçu du brouillon permet de vérifier le média, d’écouter le résultat, de changer le son et de le retirer avant publication. Vérifie la lecture synchronisée sur iPhone.
 - **Réglages de Messages → Captures d’écran** enregistre la préférence du compte. Les alertes de capture nécessitent une intégration native.
@@ -341,3 +370,10 @@ Les sources sensibles ou signalées pour lumières clignotantes exigent un choix
 Ouvre PowerShell dans le dossier `worker-test`. La commande `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\mise-a-jour-test.ps1` installe et compile le Worker si le dossier `dist` est absent, puis applique les migrations à la base de test et déploie le Worker de test. Les secrets Cloudflare et LiveKit se configurent dans Cloudflare.
 
 Le panneau de confirmation du direct propose le raccourci **Studio multicaméra**. Il ouvre la régie associée quand elle existe, ou la liste des régies du compte.
+
+## Vérification de Fermeture v2
+
+- Ouvrir **Profil → ☰ → Corbeille** et confirmer le repère **Test · Fermeture v2**.
+- Ouvrir le filtre **Date**, toucher **X**, puis vérifier le retour à la Corbeille.
+- Fermer la Corbeille avec **X**, puis la rouvrir depuis son icône.
+- Tests locaux sur le Worker compilé avec une session simulée, Chromium et WebKit, en modes bureau et tactile. La recherche et les filtres sont testés sur un écran vide.
