@@ -539,7 +539,12 @@ dialog>.surface-tools{position:sticky;top:0;z-index:2;background:inherit}
 .drawer-content{min-height:100%;padding:max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom))}
 .drawer-header{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:.5rem 0 1rem;border-bottom:1px solid var(--line)}
 .drawer-header h2{margin:.65rem 0 .15rem;overflow-wrap:anywhere}
-.drawer-avatar{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#f3ce79;color:#101a2b;font-weight:850}
+.drawer-avatar{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:#f3ce79;color:#101a2b;font-weight:850}
+.drawer-account-hub{display:grid;gap:1rem;margin-top:1rem}
+.drawer-account-hub section{border:1px solid var(--line);border-radius:1rem;padding:.85rem;min-width:0}
+.drawer-account-hub h3,.drawer-account-hub p{margin:0 0 .55rem;overflow-wrap:anywhere}
+.drawer-account-hub .drawer-links{margin:0}
+.drawer-account-hub details .drawer-links{margin-top:.6rem}
 .drawer-links{display:grid;gap:.25rem;margin-top:.65rem}
 .drawer-links button{text-align:left;justify-content:flex-start;min-height:45px;padding:.65rem .75rem}
 .drawer-links .button-label{justify-content:flex-start}
@@ -2808,19 +2813,22 @@ function iconButton(glyph,label,attributes,decoration=''){
   const name=escapeHTML(label);
   return '<button type="button" class="pill icon-button" aria-label="'+name+'" title="'+name+'" '+attributes+'>'+icon(glyph)+decoration+'</button>';
 }
-function openAccountSession(trigger){
+function openAccountSession(trigger, switchOnly=false){
   if(!connectedAccount?.email||$('account-session-dialog'))return;
   const logout='/cdn-cgi/access/logout';
-  const switchAccount=logout+'?'+new URLSearchParams({returnTo:new URL('/',location.origin).href});
+  const returnUrl=new URL('/',location.origin);
+  if(switchOnly)returnUrl.searchParams.set('vue','profil');
+  const switchAccount=logout+'?'+new URLSearchParams({returnTo:returnUrl.href});
   const dialog=document.createElement('dialog');
   dialog.id='account-session-dialog';
   dialog.setAttribute('aria-labelledby','account-session-title');
-  dialog.innerHTML='<h2 id="account-session-title">Déconnexion</h2>'+
+  dialog.innerHTML='<h2 id="account-session-title">'+(switchOnly?'Changer de compte':'Déconnexion')+'</h2>'+
     '<p>Compte connecté · '+escapeHTML(connectedAccount.email)+'</p>'+
     '<form method="dialog" class="account-session-options">'+
     '<button class="pill" autofocus>Annuler</button>'+
-    '<a class="solid" href="'+logout+'" aria-label="Accepter la déconnexion">Accepter</a>'+
-    '<a class="pill" href="'+escapeHTML(switchAccount)+'">Passer à un autre compte</a></form>';
+    (switchOnly?'<p>La connexion actuelle se ferme pour te permettre de te connecter avec un autre compte autorisé.</p>':
+      '<a class="solid" href="'+logout+'" aria-label="Accepter la déconnexion">Accepter</a>')+
+    '<a class="'+(switchOnly?'solid':'pill')+'" href="'+escapeHTML(switchAccount)+'">Passer à un autre compte</a></form>';
   dialog.addEventListener('click',event=>dismissOnBackdrop(dialog,event));
   dialog.addEventListener('close',()=>{
     dialog.remove();
@@ -9308,13 +9316,14 @@ function drawerQuickLists(catalog,settings){
   return section('Épinglés',pinned,'Épingle un réglage à l’aide de la punaise.')+
     (frequent.length?section('Souvent utilisés',frequent,''):'');
 }
-function openAccountPages(opener){
+function openAccountPages(opener,mode){
   if($('account-pages-dialog'))return;
   const dialog=document.createElement('dialog');
   dialog.id='account-pages-dialog';
   dialog.className='inbox-search-dialog';
   dialog.setAttribute('aria-labelledby','account-pages-title');
-  dialog.innerHTML='<h2 id="account-pages-title">Mes pages</h2><div id="account-page-choices" class="drawer-links"></div>'+
+  const title=mode==='create'?'Créer une page':mode==='manage'?'Gérer mes pages':'Changer de page';
+  dialog.innerHTML='<h2 id="account-pages-title">'+title+'</h2><div id="account-page-choices" class="drawer-links"></div>'+
     '<form id="account-page-create" class="composer" hidden><details><summary>+ Créer une page</summary>'+
     '<label>Nom <input name="name" required maxlength="40"></label><label>Bio <input name="bio" maxlength="100"></label>'+
     '<button class="solid" type="submit">Créer la page</button></details></form>'+
@@ -9355,8 +9364,52 @@ function openAccountPages(opener){
     if(!dialog.open)return;
     choices.innerHTML=[{id:'',name:'Mon profil personnel'},...pages].map(choice).join('');
     form.hidden=false;
+    if(mode==='create'){
+      form.querySelector('details').open=true;
+      form.elements.name.focus();
+    }
     note.textContent='';
   }).catch(error=>{note.textContent=error.message;});
+}
+function accountHubMarkup(){
+  const account=connectedAccount?.email;
+  const page=activePage?(state.profile.name||'Page du compte'):'Mon profil personnel';
+  const accountActions=account?'<div class="drawer-links">'+
+    '<button class="pill" type="button" data-account-hub-action="switch">Changer de compte</button>'+
+    '</div><p class="muted">Une connexion à la fois dans ce navigateur.</p>':
+    '<p class="muted">Connexion requise pour changer de compte.</p>';
+  const ownedActions=notificationScope?'<section><h3>Pages</h3><div class="drawer-links">'+
+    '<button class="pill" type="button" data-account-pages>Changer de page</button>'+
+    '<button class="pill" type="button" data-account-pages="create">Créer une page</button>'+
+    '<button class="pill" type="button" data-account-pages="manage">Gérer mes pages</button>'+
+    '</div></section><section><h3>Groupes</h3>'+
+    '<details><summary>Créer un groupe</summary><div class="drawer-links">'+
+    '<button class="pill" type="button" data-account-hub-action="group-permanent">Groupe permanent</button>'+
+    '<button class="pill" type="button" data-account-hub-action="group-temporary">Groupe temporaire / éphémère</button>'+
+    '</div><p class="muted">Planifier un événement est en préparation.</p></details>'+
+    '<button class="pill" type="button" data-account-hub-action="manage-groups">Gérer mes groupes</button>'+
+    '</section>':'';
+  return '<div class="drawer-account-hub"><section><h3>Compte connecté</h3>'+
+    (account?'<p>'+escapeHTML(account)+'</p>':'')+'<p>Page active · '+escapeHTML(page)+'</p>'+accountActions+
+    '</section>'+ownedActions+'<p role="status" data-account-hub-status></p></div>';
+}
+function handleAccountHubAction(trigger){
+  const action=trigger.dataset.accountHubAction;
+  const note=accountDrawer.querySelector('[data-account-hub-status]');
+  if(action==='switch'){
+    if(broadcast.busy||broadcast.room||publishing){
+      note.textContent='Termine le direct ou la publication avant de changer de compte.';
+      return;
+    }
+    openAccountSession(trigger,true);
+    return;
+  }
+  if(messagesLocked()){
+    openMessageLock();
+    return;
+  }
+  if(action==='group-temporary'){void openTemporaryCallDraft();return;}
+  void openGroups(action==='group-permanent'?'create':'manage');
 }
 function drawerMenuMarkup(position){
   const catalog=drawerShortcutCatalog();
@@ -9774,16 +9827,18 @@ function showAccountDrawer(panel='menu',position){
     return;
   }
   const isMessaging=panel==='messageSettings'||panel==='conversationSettings';
-  const title=isMessaging?drawerLinks.find(([id])=>id===panel)[2]:panel==='language'?localText('language'):panel==='search'?searchLabel:state.profile.name||'Mon compte';
+  const title=panel==='accountHub'?'Comptes, pages et groupes':
+    isMessaging?drawerLinks.find(([id])=>id===panel)[2]:panel==='language'?localText('language'):panel==='search'?searchLabel:state.profile.name||'Mon compte';
   const content=panel==='messageSettings'?messageSettingsLinks():
     panel==='conversationSettings'?conversationSettingsMarkup():panel==='language'?languageForm():panel==='search'?
     '<label for="drawer-search">'+escapeHTML(prompt)+'</label><input class="search" id="drawer-search" type="search" autocomplete="off" maxlength="100">'+
     '<div class="drawer-links" id="drawer-search-results"></div><p id="drawer-search-empty" hidden>'+escapeHTML(empty)+'</p>'+
     '<button class="pill" type="button" data-open-contact-discovery aria-haspopup="dialog">'+escapeHTML(findContact)+'</button>':
-    drawerMenuMarkup(position);
+    panel==='accountHub'?accountHubMarkup():drawerMenuMarkup(position);
   accountDrawer.innerHTML='<div class="drawer-content"><header class="drawer-header"><div>'+
-    (panel==='menu'?'<span class="drawer-avatar" aria-hidden="true">'+escapeHTML(accountInitials())+'</span>':'')+
-    '<h2 id="account-drawer-title">'+escapeHTML(title)+'</h2></div><button type="button" class="pill" data-drawer-close>'+escapeHTML(close)+'</button></header>'+
+    '<h2 id="account-drawer-title">'+escapeHTML(title)+'</h2>'+
+    (panel==='menu'?'<button class="drawer-avatar" type="button" data-open-account-hub aria-label="Comptes, pages et groupes" title="Comptes, pages et groupes">'+escapeHTML(accountInitials())+'</button>':'')+
+    '</div><button type="button" class="pill" data-drawer-close>'+escapeHTML(close)+'</button></header>'+
     (panel==='menu'?(notificationScope?'<button type="button" class="pill" data-account-pages aria-haspopup="dialog">Changer de page ⌄</button>':''):
       '<button type="button" class="pill" data-drawer-back>'+buttonLabel('back',escapeHTML(back))+'</button>')+
     content+(panel==='menu'?accountSessionMarkup():'')+'</div>';
@@ -9792,7 +9847,7 @@ function showAccountDrawer(panel='menu',position){
     updateDrawerSearch();
   }
   if(accountDrawer.open)(accountDrawer.querySelector('#drawer-search, select')||
-    accountDrawer.querySelector('[data-drawer-back],[data-account-action]'))?.focus({preventScroll:true});
+    accountDrawer.querySelector('[data-drawer-back],[data-open-account-hub],[data-account-action]'))?.focus({preventScroll:true});
   accountDrawer.scrollTop=position?.scrollTop??0;
 }
 function conversationSettingsMarkup(){
@@ -9923,7 +9978,10 @@ accountDrawer.addEventListener('click',async event=>{
   if(event.target===accountDrawer||event.target.closest('[data-drawer-close]')){accountDrawer.close();return;}
   if(event.target.closest('[data-drawer-back]')){backInAccountDrawer();return;}
   const pages=event.target.closest('[data-account-pages]');
-  if(pages){openAccountPages(pages);return;}
+  if(pages){openAccountPages(pages,pages.dataset.accountPages);return;}
+  if(event.target.closest('[data-open-account-hub]')){openDrawerPanel('accountHub');return;}
+  const hubAction=event.target.closest('[data-account-hub-action]');
+  if(hubAction){handleAccountHubAction(hubAction);return;}
   const tool=event.target.closest('[data-profile-tool]');
   if(tool){openProfileToolSheet(tool);return;}
   const pin=event.target.closest('[data-drawer-pin]');
@@ -12533,13 +12591,17 @@ async function openGroups(view='list',filterName=null){
     return;
   }
   try{
-    const result=await groupRequest(null,view==='list'?null:view);
+    const listing=view==='list'||view==='manage';
+    const result=await groupRequest(null,listing?null:view);
     if(!groupDialog.open||generation!==groupGeneration)return;
-    if(view!=='list')currentGroupRoom=result;
-    groupDialog.innerHTML=groupTitle+(view==='list'?groupsList(result,filterName)+
-      relatedSettings(['temporary-groups','Règles des groupes temporaires'],['relationships','Relations et comptes bloqués']):groupRoom(result,view))+
-      '<p role="status" id="group-status"></p>';
-    if(view!=='list'&&result.lastMessageId&&!document.hidden){
+    if(!listing)currentGroupRoom=result;
+    const managed=view==='manage'?result.groups.filter(group=>group.state==='admin'):null;
+    const content=managed?'<h3>Groupes que j’administre</h3>'+
+      (managed.length?managed.map(groupCard).join(''):'<p>Tu n’administres aucun groupe.</p>'):
+      listing?groupsList(result,filterName)+
+        relatedSettings(['temporary-groups','Règles des groupes temporaires'],['relationships','Relations et comptes bloqués']):groupRoom(result,view);
+    groupDialog.innerHTML=groupTitle+content+'<p role="status" id="group-status"></p>';
+    if(!listing&&result.lastMessageId&&!document.hidden){
       void groupRequest({action:'read',id:view,messageId:result.lastMessageId}).then(()=>{
         groupMessageNotices=groupMessageNotices.filter(item=>item.id!==view);
         updateNotificationIndicators();
