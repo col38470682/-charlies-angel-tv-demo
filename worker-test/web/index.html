@@ -9839,8 +9839,7 @@ function showAccountDrawer(panel='menu',position){
     '<h2 id="account-drawer-title">'+escapeHTML(title)+'</h2>'+
     (panel==='menu'?'<button class="drawer-avatar" type="button" data-open-account-hub aria-label="Comptes, pages et groupes" title="Comptes, pages et groupes">'+escapeHTML(accountInitials())+'</button>':'')+
     '</div><button type="button" class="pill" data-drawer-close>'+escapeHTML(close)+'</button></header>'+
-    (panel==='menu'?(notificationScope?'<button type="button" class="pill" data-account-pages aria-haspopup="dialog">Changer de page ⌄</button>':''):
-      '<button type="button" class="pill" data-drawer-back>'+buttonLabel('back',escapeHTML(back))+'</button>')+
+    (panel==='menu'?'':'<button type="button" class="pill" data-drawer-back>'+buttonLabel('back',escapeHTML(back))+'</button>')+
     content+(panel==='menu'?accountSessionMarkup():'')+'</div>';
   if(panel==='search'){
     $('drawer-search').value=position?.query??'';
