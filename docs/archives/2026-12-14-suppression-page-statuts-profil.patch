@@ -1,0 +1,202 @@
+--- worker.mjs
++++ worker.mjs
+@@ -22320,5 +22320,5 @@
+ }
+ const statusAudiences=[['only_me','Moi uniquement'],['followers','Mes abonn\xE9s'],['following','Les personnes que je suis'],['public','Public']];
+-const statusState={items:[],selected:'mine',compose:false,error:'',loading:false,saving:false};
++const statusState={items:[],compose:false,error:'',loading:false,saving:false};
+ const pendingStatusCompletions=new Set();
+ let studioForStory=false,statusReaderReturn=null,pendingInboxStatusReader=null;
+@@ -22375,5 +22375,5 @@
+     escapeHTML(new Date(item.publishedAt).toLocaleDateString('fr'))+'</time></article>').join('')+'</details></section>';
+ }
+-let statusExpiryTimer, statusFriendsExpanded=false,statusesFromMessages=false;
++let statusExpiryTimer,statusesFromMessages=false;
+ function statusAvatarMark(name,photoPath=''){
+   const initials=escapeHTML(name.trim().slice(0,2).toUpperCase());
+@@ -22429,45 +22429,11 @@
+       '" aria-label="Annonces de '+officialName+'">CA</button><span>'+officialName+'</span></div>':'');
+ }
+-function statusFriendsMarkup(){
+-  const friends=statusFriends();
+-  const firstLive=friends.find(friend=>friend.room);
+-  return '<div class="status-friends-tools"><button type="button" class="pill status-add-own" id="add-status-mini">'+
+-    statusAvatarMark(accountInitials(),'/api/contacts/photo')+icon('create')+'<span>Cr\xE9er un statut</span></button>'+
+-    '<button type="button" class="pill status-friends-toggle" data-toggle-status-friends aria-expanded="'+statusFriendsExpanded+
+-    '" aria-controls="status-friends-row"><span class="status-friends-pair" aria-hidden="true">'+
+-    (friends.length?friends.slice(0,2).map(friend=>statusAvatarMark(friend.name,statusFriendPhoto(friend.author,friend.hasPhoto))).join(''):icon('group'))+
+-    '</span><span>Amis</span></button>'+(!statusFriendsExpanded&&firstLive?statusLiveButton(firstLive,true):'')+'</div>'+
+-    '<div id="status-friends-row" class="status-friends-row"'+(statusFriendsExpanded?'':' hidden')+'>'+
+-    (friends.length?friends.map(friend=>'<div class="status-friend-entry">'+(friend.status
+-      ? '<button type="button" class="pill" data-status-author="'+escapeHTML(friend.author)+'" aria-label="Statuts de '+escapeHTML(friend.name)+'">'+
+-        statusAvatarMark(friend.name,statusFriendPhoto(friend.author,friend.hasPhoto))+'<span class="status-friend-name">'+escapeHTML(friend.name)+'</span></button>'
+-      : statusAvatarMark(friend.name,statusFriendPhoto(friend.author,friend.hasPhoto))+'<span class="status-friend-name">'+escapeHTML(friend.name)+'</span>')+
+-      (friend.room?statusLiveButton(friend):'')+'</div>').join(''):'<p class="muted">'+(statusState.loading?'Chargement des statuts…':'Aucun statut ni direct de tes amis pour le moment.')+'</p>')+'</div>';
+-}
+-function refreshStatusFriends(){
+-  if(state.page==='home')refreshHomeStoryShortcuts();
+-  const region=$('status-friends');
+-  if(!region)return;
+-  const scroll=region.querySelector('.status-friends-row')?.scrollLeft??0;
+-  const focused=region.contains(document.activeElement)?document.activeElement:null;
+-  region.innerHTML=statusFriendsMarkup();
+-  region.querySelector('.status-friends-row').scrollLeft=scroll;
+-  if(focused){
+-    const replacement=Array.from(region.querySelectorAll('button')).find(button=>
+-      button.id?button.id===focused.id:button.outerHTML===focused.outerHTML);
+-    (replacement||region.querySelector('[data-toggle-status-friends]')).focus({preventScroll:true});
+-  }
+-}
+ function statusesPage(){
+-  const official=activeOfficialStatuses();
++  const reader='<section id="status-reader" hidden aria-label="Lecteur de statuts"></section>';
++  if(!statusesFromMessages)return reader;
+   const muted=mutedStatusAuthors();
+-  const active=[...official,...statusState.items].filter(item=>item.expires>Date.now()&&!muted.includes(item.author));
+-  const current=active.filter(item=>statusState.selected==='mine'?item.own:item.author===statusState.selected);
+-  const bubbles=statusBubbles(official);
+-  return '<section class="section">'+(statusesFromMessages?
+-    '<div class="status-messages-header"><button type="button" class="pill" id="add-status-mini">'+buttonLabel('create','Créer un statut')+'</button></div>':
+-    '<div class="status-header">'+iconButton('user','Mon profil','id="open-full-profile"')+'</div>'+
+-    '<h2>Mes statuts et ceux de mes amis</h2><div id="status-friends">'+statusFriendsMarkup()+'</div>')+
+-    '<div class="status-row" role="group" aria-label="Statuts">'+bubbles+'</div>'+
++  const bubbles=statusBubbles(activeOfficialStatuses());
++  return '<section class="section"><div class="status-messages-header"><button type="button" class="pill" id="add-status-mini">'+
++    buttonLabel('create','Créer un statut')+'</button></div><div class="status-row" role="group" aria-label="Statuts">'+bubbles+'</div>'+
+     (muted.length?'<button type="button" class="pill" id="restore-muted-statuses">R\xE9afficher les statuts masqu\xE9s</button>':'')+
+     (statusState.compose?'<form id="status-form" class="composer status-compose"><input name="format" type="hidden" value="text"><label>Ton statut<textarea name="body" maxlength="500" required rows="3"></textarea></label><input name="file" type="file" hidden><p data-status-file role="status" hidden></p><label>Qui peut le voir ?<select name="audience">'+statusAudiences.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label><div class="status-format-actions" role="group" aria-label="Format du statut">'+
+@@ -22478,9 +22444,6 @@
+       '<section class="status-draft-preview" data-status-draft-preview aria-label="Aper\xE7u avant publication" hidden></section>'+'<p class="muted" data-status-private-note>Les interactions sont d\xE9sactiv\xE9es pour \xAB Moi uniquement \xBB.</p><fieldset class="publication-permission-options" data-status-permissions disabled><legend>Interactions cumulables</legend><label><input type="checkbox" name="allowLikes"> J\u2019aime et r\xE9actions</label><label><input type="checkbox" name="allowComments"> Commentaires</label><label><input type="checkbox" name="allowShare"> Partage</label></fieldset>'+
+       '<button class="solid" type="submit">Publier pour 24 h</button></form>':'')+
+-    '<p id="status-error" role="status">'+escapeHTML(statusState.error)+'</p><section id="status-reader" hidden aria-label="Lecteur de statuts"></section><div id="status-static">'+
+-    (statusesFromMessages?
+-      '<p class="empty" data-status-empty'+(statusState.loading||bubbles?' hidden':'')+'>Aucun statut ni direct pour le moment.</p>':
+-      (statusState.loading?'<p>Chargement des statuts…</p>':current.length?current.map(item=>'<article class="status-entry"><strong>'+escapeHTML(item.own?'Mon statut':item.name)+'</strong>'+(item.title?'<h3>'+escapeHTML(item.title)+'</h3>':'')+statusContent(item)+'<small class="muted">Disponible jusqu’à '+escapeHTML(new Date(item.expires).toLocaleString('fr'))+'</small></article>').join(''):'<p class="empty">Aucun statut actif ici.</p>'))+
+-    '</div></section>';
++    '<p id="status-error" role="status">'+escapeHTML(statusState.error)+'</p>'+reader+'<div id="status-static">'+
++    '<p class="empty" data-status-empty'+(statusState.loading||bubbles?' hidden':'')+'>Aucun statut ni direct pour le moment.</p></div></section>';
+ }
+ function statusContent(item){
+@@ -22678,6 +22641,5 @@
+   if(item.expires&&item.expires<=Date.now()&&!item.highlightTitle){statusReaderIndex++;showStatusItem();return;}
+   const staticStatus=$('status-static');
+-  if(!staticStatus.hidden)for(const media of staticStatus.querySelectorAll('audio,video'))media.pause();
+-  staticStatus.hidden=true;
++  if(staticStatus)staticStatus.hidden=true;
+   reader.hidden=false;
+   reader.toggleAttribute('data-home-playback',statusReaderReturn==='home');
+@@ -23083,8 +23045,5 @@
+     statusState.items=latest;
+     if(state.page==='home')renderStatuses();
+-    else if(state.page==='statuses'&&!statusQueue.length){
+-      refreshStatusBubbles();
+-      refreshStatusFriends();
+-    }
++    else if(state.page==='statuses'&&statusesFromMessages&&!statusQueue.length)refreshStatusBubbles();
+   }catch{
+     // The next refresh can recover from a temporary connection failure.
+@@ -27927,9 +27886,11 @@
+ }
+ async function openPublishedStory(id){
+-  navigateToPage('statuses');
++  const origin=state.page;
+   try{
+     const {items}=await statusShareRequest('/api/statuses/'+encodeURIComponent(id));
+-    if(state.page!=='statuses'||!items[0])return;
++    if(state.page!==origin)return;
++    if(!items?.[0])throw new Error('Story indisponible.');
+     statusState.items=[items[0],...statusState.items.filter(item=>item.id!==id)];
++    navigateToPage('statuses');
+     statusReaderReturn='home';
+     startStatusReader(null,items[0]);
+@@ -30367,5 +30328,5 @@
+       if(homeList)homeList.innerHTML=homeLiveNotices();
+       refreshLiveDiscovery();
+-      refreshStatusFriends();
++      if(state.page==='home')refreshHomeStoryShortcuts();
+       if(state.page==='statuses'&&statusesFromMessages&&!statusQueue.length)refreshStatusBubbles();
+     }
+@@ -36645,4 +36606,10 @@
+     return;
+   }
++  if(action==='statuses'){
++    accountDrawer.close();
++    navigateToPage('inbox');
++    void openInboxStatusReader();
++    return;
++  }
+   const destination={openLive:'live',explore:'search'}[action]??action;
+   leaveDrawerForPage(destination);
+@@ -37238,6 +37205,5 @@
+     search:[['contact-search',contactSearchLabel,'search'],['trends','Tendances','trendUp']],
+     create:[['import','Importer','share'],['camera','Cam\xE9ra','videoCamera'],['create-live','En direct','liveBroadcast']],
+-    inbox:messagesLocked()?[['lock','D\xE9verrouiller','inboxUnlock']]:[],
+-    user:[['statuses','Statuts','storyRing']]
++    inbox:messagesLocked()?[['lock','D\xE9verrouiller','inboxUnlock']]:[]
+   }[state.page]??[];
+   const editLabel=state.page==='create'?'Retoucher une photo':null;
+@@ -37271,5 +37237,5 @@
+   if(action==='contact-search'){openContactDiscoverySearch(event.target.closest('[data-page-shortcut]'));return;}
+   if(action==='trends'){$('screen').querySelector('.trends')?.scrollIntoView({block:'start'});return;}
+-  if(action==='statuses'||action==='preferences')navigateToPage(action,action==='preferences');
++  if(action==='preferences')navigateToPage('preferences',true);
+ });
+ function render(){
+@@ -37463,12 +37429,7 @@
+   const group=author===null;
+   const queue=group?statusFriends().filter(friend=>friend.status).flatMap(friend=>homeStatusQueue(friend.author)):homeStatusQueue(author);
+-  if(group&&!queue.length){
+-    statusFriendsExpanded=true;
+-    statusState.compose=false;
+-    navigateToPage('statuses');
+-    return;
+-  }
+   if(!queue.length){
+-    announce(statusState.error||(author==='mine'?'Tu n’as pas de statut actif.':'Aucun statut disponible pour cette personne.'));
++    announce(statusState.error||(group?'Tes contacts n’ont aucun statut disponible.':
++      author==='mine'?'Tu n’as pas de statut actif.':'Aucun statut disponible pour cette personne.'));
+     return;
+   }
+@@ -38059,16 +38020,4 @@
+   }
+   if(button.id==='profile-avatar-trigger'){openProfileAvatar(button);return;}
+-  if(button.id==='open-full-profile'){navigateToPage('user');return;}
+-  if(button.id==='open-statuses'||button.id==='profile-add-status'){
+-    statusState.selected='mine';
+-    statusState.compose=button.id==='profile-add-status';
+-    navigateToPage('statuses');
+-    return;
+-  }
+-  if(button.hasAttribute('data-toggle-status-friends')){
+-    statusFriendsExpanded=!statusFriendsExpanded;
+-    refreshStatusFriends();
+-    return;
+-  }
+   if(button.dataset.statusLive){
+     if(!broadcast.ready){announce('Ce direct est indisponible.');return;}
+@@ -38081,5 +38030,4 @@
+   if(button.id==='add-status-mini'){
+     statusState.compose=true;
+-    statusState.selected='mine';
+     renderStatuses();
+     $('status-form')?.querySelector('[data-status-format]')?.focus();
+@@ -41717,11 +41665,12 @@
+ const sharedStatus=new URLSearchParams(location.search).get('statut');
+ if(sharedStatus&&/^[0-9a-f-]{36}$/.test(sharedStatus)){
+-  navigateToPage('statuses');
+-  void fetch('/api/statuses/'+encodeURIComponent(sharedStatus)).then(async response=>{
+-    const result=await response.json();
+-    if(!response.ok)throw new Error(result.error);
+-    while(statusState.loading&&state.page==='statuses')await new Promise(resolve=>setTimeout(resolve,50));
+-    if(state.page==='statuses')startStatusReader(null,result.items[0]);
+-  }).catch(()=>{if(state.page==='statuses')announce('Ce statut est indisponible.');});
++  const origin=state.page;
++  void statusShareRequest('/api/statuses/'+encodeURIComponent(sharedStatus)).then(({items})=>{
++    if(state.page!==origin)return;
++    if(!items?.[0]||items[0].expires<=Date.now())throw new Error('Statut indisponible.');
++    navigateToPage('statuses');
++    statusReaderReturn=origin;
++    startStatusReader(null,items[0]);
++  }).catch(()=>{if(state.page===origin)announce('Ce statut est indisponible.');});
+ }
+ const dialogHelp={
