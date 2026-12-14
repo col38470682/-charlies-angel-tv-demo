@@ -1,0 +1,333 @@
+diff --git a/worker.mjs b/worker.mjs
+index eb9e4832b81bd02aed0b122be2f8cfacc32378b0..1a775d3a984651118b347102c3a7dcb842d76013 100644
+--- a/worker.mjs
++++ b/worker.mjs
+@@ -19225,7 +19225,36 @@ body[data-studio-dock] .studio-applied-insets[hidden],body[data-studio-dock] .st
+ .live-preparation .pill,.live-preparation select,.live-preparation input:not([type=checkbox]){background:#202e44;color:#fff8e8;border:1px solid #64718a}
+ .live-preparation .solid{background:#f4c76a;color:#17120a;width:100%}
+ .live-preparation .muted{color:#c0cadd}
+-.live-preparation .live-launch-panel{display:grid;gap:.75rem;margin-top:1rem;background:#172338;padding:1rem;border-radius:1rem}
++.live-preparation .live-launch-panel{display:grid;gap:.45rem;background:#172338;padding:.7rem;border-radius:.85rem}
++.live-preparation>h2{margin:0 0 .4rem}
++.live-preparation .live-form{margin-top:.55rem}
++.live-preparation-tools,.live-preparation .live-studio-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
++.live-preparation-tools .live-controls,.live-preparation .live-studio-controls{padding:.25rem 0}
++.live-preparation :is(button,a).icon-button:not([hidden]),.live-preparation .live-seat-stepper button{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0}
++.live-preparation .live-mode-picker button[aria-pressed=true]{background:#f4c76a;color:#17120a}
++.live-preparation .live-studio-controls label{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-size:.9rem}
++.live-preparation .live-studio-controls input{inline-size:1.15rem;block-size:1.15rem;accent-color:#f4c76a}
++.live-preparation .live-seats{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:start;gap:.45rem .75rem;padding:.25rem 0 .4rem}
++.live-preparation .live-seats[hidden]{display:none}
++.live-preparation .live-seat-circle{width:2.65rem}
++.live-preparation .live-seat-circle svg{width:1.1rem;height:1.1rem}
++.live-preparation .live-seat-stepper:not([hidden]){display:flex}
++.live-preparation details.live-fold{min-width:0;border:1px solid var(--line);border-radius:.65rem;padding-inline:.65rem}
++.live-preparation>:is(form,details)+details{margin-top:.45rem}
++.live-preparation .live-fold>summary{display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer;list-style:none}
++.live-preparation .live-fold>summary::-webkit-details-marker{display:none}
++.live-preparation .live-fold>summary::after{content:"";margin-inline-start:auto;width:.48rem;height:.48rem;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);flex:none}
++.live-preparation .live-fold[open]>summary::after{transform:rotate(225deg)}
++.live-preparation .live-fold>summary svg{color:#f4c76a;flex:none}
++.live-preparation .live-fold-body{display:grid;gap:.65rem;padding:.3rem 0 .7rem}
++.live-preparation .live-fold-body :is(input,select,fieldset){min-width:0;max-width:100%}
++.live-preparation .live-fold-body :is(.related-settings,.live-controls){padding:0;margin:0}
++.live-preparation .live-fold-body button{text-align:start;min-height:44px}
++.live-preparation .appearance-settings{min-inline-size:0}
++.live-preparation [data-live-launch]{min-height:44px}
++.live-preparation #live-launch-note:empty{display:none}
++.section:has(.live-preparation:not([hidden])):has(> #live-stage[hidden]) > :is(.live-step-controls,.live-return-controls){display:inline-flex;vertical-align:middle;padding:.25rem 0;margin-inline-end:.4rem}
++.section:has(.live-preparation:not([hidden])):has(> #live-stage[hidden]) > .live-return-controls button{min-height:44px}
+ .live-launch-panel input:not(:is([type=radio],[type=checkbox])),.live-launch-panel select{display:block;width:100%;padding:.6rem;margin-top:.3rem;border-radius:.5rem;font:inherit}
+ .live-preparation [data-live-launch]:disabled{background:#26374d;color:#c0cadd}
+ .live-setup-help li+li{margin-top:.45rem}
+@@ -19548,6 +19577,35 @@ body:has(#live-stage[data-viewer-screen]:not([hidden])){overflow:hidden}
+ #live-stage[data-call-origin="outgoing"] #live-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:.6rem;padding:.85rem;border:1px solid var(--line);border-radius:1.25rem;background:var(--panel)}
+ #live-stage[data-call-origin="outgoing"] #live-controls .media-control{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;padding:0}
+ #live-stage[data-call-screen] #live-viewer-header [data-live="stop"]{display:none}
++#live-end-confirmation{width:min(24rem,calc(100% - 1.5rem));padding:1rem;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:1rem}
++#live-end-confirmation h2{margin:0;font-size:1.2rem}
++#live-end-confirmation .live-controls{justify-content:flex-end;margin:0;padding:0}
++#live-end-confirmation button{min-height:44px}
++#live-end-confirmation::backdrop{background:#050910a0}
++body:has(#live-stage[data-host-video-screen]:not([hidden])){overflow:hidden}
++body:has(#live-stage[data-host-video-screen]:not([hidden])) .app>:is(.masthead,.nav),
++#screen:has(#live-stage[data-host-video-screen]:not([hidden]))>:is(.surface-tools,.surface-help),
++#screen>.section:has(>#live-stage[data-host-video-screen]:not([hidden]))>:not(#live-stage){display:none}
++#live-stage[data-host-video-screen]:not([hidden]){position:fixed;inset:0;z-index:30;overflow:hidden;isolation:isolate;background:#080d16;color:#fff}
++#live-stage[data-host-video-screen] #live-media{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;gap:.25rem;align-items:stretch;grid-auto-rows:minmax(0,1fr)}
++#live-stage[data-host-video-screen] #live-media>audio{display:none}
++#live-stage[data-host-video-screen] #live-media>.live-video-tile{min-height:0;min-width:0;overflow:hidden}
++#live-stage[data-host-video-screen] #live-media>.live-video-tile:only-of-type{grid-area:1/1/-1/-1}
++#live-stage[data-host-video-screen] #live-media[data-stage-layout=strip]:has(>.live-video-tile:not([data-stage-host])){grid-template-rows:minmax(0,3fr) minmax(0,1fr)}
++#live-stage[data-host-video-screen] #live-media>.live-video-tile>video{width:100%;height:100%;max-height:none;aspect-ratio:auto;border-radius:0;object-fit:cover;object-position:center}
++#live-stage[data-host-video-screen] #live-media>.live-video-tile>video[data-fit=contain]{object-fit:contain}
++#live-stage[data-host-video-screen] #live-media>.live-video-tile>figcaption{bottom:calc(.5rem + env(safe-area-inset-bottom))}
++#live-stage[data-host-video-screen] .live-on-air-badge{position:absolute;z-index:2;inset:max(.6rem,env(safe-area-inset-top)) auto auto max(.65rem,env(safe-area-inset-left));padding:.3rem .65rem;border-radius:999px;background:#101827e8;color:#f4c76a;font-size:.8rem;font-weight:700}
++#live-stage[data-host-video-screen] #live-controls{position:absolute;z-index:3;inset:auto 0 0;justify-content:center;align-items:center;margin:0;padding:.55rem max(.65rem,env(safe-area-inset-right)) max(.65rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));background:linear-gradient(transparent,#080d16d9);pointer-events:none}
++#live-stage[data-host-video-screen] #live-controls>*{pointer-events:auto}
++#live-stage[data-host-video-screen] #live-controls :is(.media-control,.icon-button){display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%}
++#live-stage[data-host-video-screen] .studio-live-settings>summary{list-style:none;cursor:pointer;background:#101827ed;color:#f4c76a}
++#live-stage[data-host-video-screen] .studio-live-settings>summary::-webkit-details-marker{display:none}
++#live-stage[data-host-video-screen] .studio-live-settings[open]>summary{border-color:#f4c76a}
++#live-stage[data-host-video-screen] .studio-live-settings-panel{position:absolute;inset:auto .65rem calc(100% + .2rem);width:auto;max-width:30rem;max-height:min(55dvh,26rem);margin-inline:auto;padding:.65rem .8rem;background:#101827f7;color:#fff8e8;border:1px solid #56617a;border-radius:.85rem;overflow:auto;overscroll-behavior:contain}
++#live-stage[data-host-video-screen] .studio-live-settings-panel h2{font-size:1rem;margin:.55rem 0 .3rem}
++#live-stage[data-host-video-screen] .studio-live-settings-panel select{max-width:100%}
++#live-stage[data-host-video-screen] .studio-live-settings-panel label{min-width:0}
+ .live-stage-requests .live-controls{margin:.5rem 0}.live-stage-requests button{min-height:44px}
+ .live-pinned-comment{padding:.65rem;border-left:3px solid var(--gold);background:var(--panel);overflow-wrap:anywhere;white-space:pre-wrap}
+ .live-event-list{max-height:15rem;overflow:auto;margin:.5rem 0;padding:0;list-style:none;overflow-wrap:anywhere}.live-event-list li{padding:.4rem .1rem;border-bottom:1px solid var(--line)}.live-event-list button{margin-left:.5rem}
+@@ -30244,11 +30302,16 @@ async function prepareStudio(){
+   return result.id;
+ }
+ function liveModePicker(){
+-  return '<div class="live-controls live-mode-picker" role="group" aria-label="Mode du direct">'+
+-    [['audio','Audio'],['video','Vid\xE9o']].map(([mode,label])=>
+-      '<button type="button" class="pill" data-live-preparation-mode="'+mode+'" aria-pressed="'+(liveDraft.previewMode===mode)+
+-      '" aria-expanded="'+(liveDraft.openSettings===mode)+'" aria-controls="live-mode-settings-'+mode+'">'+label+'</button>'
+-    ).join('')+'</div>'+liveModeSettings('audio')+liveModeSettings('video');
++  return '<div class="live-preparation-tools">'+
++    '<div class="live-controls live-mode-picker" role="group" aria-label="Mode du direct">'+
++    [['audio','Audio','chatMic'],['video','Vid\xE9o','videoCamera']].map(([mode,label,glyph])=>
++      iconButton(glyph,label,'data-live-preparation-mode="'+mode+'" aria-pressed="'+(liveDraft.previewMode===mode)+
++      '" aria-expanded="'+(liveDraft.openSettings===mode)+'" aria-controls="live-mode-settings-'+mode+'"')
++    ).join('')+'</div>'+
++    '<div class="live-controls" role="group" aria-label="Raccourcis de pr\xE9paration">'+
++    iconButton('user','Retour au profil Live','data-live="profile"')+
++    iconButton('settings','Param\xE8tres','data-live="settings"')+'</div></div>'+
++    liveModeSettings('audio')+liveModeSettings('video');
+ }
+ function liveModeSettings(mode){
+   const video=mode==='video';
+@@ -30280,8 +30343,8 @@ function studioSetup(){
+   const enabled=liveDraft.studio&&!audio;
+   return '<div class="live-controls live-studio-controls"><label><input type="checkbox" role="switch" id="live-studio-switch" aria-label="Studio multicam\xE9ra" '+
+     (enabled?'checked ':'')+(audio?'disabled':'')+'> <span id="live-studio-state">'+
+-    (enabled?'Studio multicam\xE9ra \xB7 ON':'Direct ordinaire \xB7 Studio OFF')+'</span></label>'+
+-    '<button type="button" class="pill" id="live-studio-prepare" '+(enabled?'':'hidden')+'>Pr\xE9parer la r\xE9gie</button>'+
++    (enabled?'Studio multicam\xE9ra \xB7 ON':'Studio multicam\xE9ra \xB7 OFF')+'</span></label>'+
++    iconButton('settings','Pr\xE9parer la r\xE9gie','id="live-studio-prepare" '+(enabled?'':'hidden'))+
+     liveStudioLink('Acc\xE9der \xE0 mon studio',enabled?studioDraft?.id:null,'live-studio-open')+'</div>';
+ }
+ function syncStudioSetup(){
+@@ -30289,7 +30352,7 @@ function syncStudioSetup(){
+   if(!toggle)return;
+   toggle.disabled=liveDraft.previewMode==='audio';
+   toggle.checked=liveDraft.studio&&!toggle.disabled;
+-  $('live-studio-state').textContent=toggle.checked?'Studio multicam\xE9ra \xB7 ON':'Direct ordinaire \xB7 Studio OFF';
++  $('live-studio-state').textContent=toggle.checked?'Studio multicam\xE9ra \xB7 ON':'Studio multicam\xE9ra \xB7 OFF';
+   $('live-studio-prepare').hidden=!toggle.checked;
+ }
+ function liveGuestSeats(count){
+@@ -30328,17 +30391,23 @@ function liveReadinessMessage(){
+   return broadcast.status||(!broadcast.ready?liveSetupMessage:'');
+ }
+ function liveSetupHelp(){
+-  return '<details class="live-setup-help" id="live-setup-help" '+(broadcast.checked&&!broadcast.ready&&!liveChecking?'open':'')+'>'+
+-    '<summary>Comment activer le direct ?</summary><ol>'+
++  return '<details class="live-fold live-setup-help" id="live-setup-help" '+(broadcast.checked&&!broadcast.ready&&!liveChecking?'open':'')+'>'+
++    '<summary>'+buttonLabel('help','Aide LiveKit')+'</summary><div class="live-fold-body"><ol>'+
+     '<li>Dans LiveKit Cloud, ouvre le projet TV. R\xE9cup\xE8re son URL et la paire cl\xE9 API / secret API de ce m\xEAme projet.</li>'+
+     '<li>Dans Cloudflare, ouvre ton Worker \u2192 Settings \u2192 Variables and Secrets. Ajoute ces trois entr\xE9es de type <strong>Secret</strong> : '+
+     '<code>LIVEKIT_TV_URL</code> (URL commen\xE7ant par <code>wss://</code>), <code>LIVEKIT_TV_API_KEY</code> et <code>LIVEKIT_TV_API_SECRET</code>.</li>'+
+     '<li>Enregistre les secrets sur le Worker, puis appuie sur <strong>Rev\xE9rifier LiveKit</strong> ici.</li></ol>'+
+-    '<button class="pill" type="button" data-live-retry>Rev\xE9rifier LiveKit</button></details>';
++    '<button class="pill" type="button" data-live-retry>Rev\xE9rifier LiveKit</button></div></details>';
+ }
+ function liveStudioLink(label,id,elementId){
+-  return '<a class="pill"'+(elementId?' id="'+elementId+'"':'')+' href="/studio/'+(id?'#studio='+encodeURIComponent(id):'')+
+-    '" target="_blank" rel="noopener">'+label+'</a>';
++  const name=escapeHTML(label);
++  return '<a class="pill icon-button"'+(elementId?' id="'+elementId+'"':'')+
++    ' aria-label="'+name+'" title="'+name+'" href="/studio/'+(id?'#studio='+encodeURIComponent(id):'')+
++    '" target="_blank" rel="noopener">'+icon('studio')+'</a>';
++}
++function liveFold(glyph,label,body,attributes=''){
++  return '<details class="live-fold" '+attributes+'><summary>'+buttonLabel(glyph,label)+'</summary>'+
++    '<div class="live-fold-body">'+body+'</div></details>';
+ }
+ function livePage(){
+   const waiting=liveReadinessMessage();
+@@ -30347,7 +30416,7 @@ function livePage(){
+   return '<section class="section"><div class="live-controls live-step-controls" '+(liveEntry==='browse'?'hidden':'')+' role="group" aria-label="Navigation du parcours Live">'+
+     '<button type="button" class="pill" data-live="previous" aria-label="Page pr\xE9c\xE9dente">\u2190</button>'+
+     '<button type="button" class="pill" data-live="next" id="live-next" aria-label="Page suivante" '+(liveEntry===liveSteps.at(-1)?'disabled':'')+'>\u2192</button></div>'+
+-    '<div class="live-controls"><button type="button" class="pill" data-live="back"'+
++    '<div class="live-controls live-return-controls"><button type="button" class="pill" data-live="back"'+
+     (broadcast.callMode?' aria-label="Retour" title="Retour"':'')+'>'+
+     (broadcast.callMode?icon('back'):accountDrawerPage?.destination==='live'?'Retour au menu pr\xE9c\xE9dent':liveOrigin==='home'?'Retour \xE0 l\u2019accueil':liveOrigin==='statuses'?'Retour aux statuts':'Retour \xE0 Cr\xE9er')+'</button></div>'+
+     '<div class="live-call-status"><span id="call-mode-indicator" class="call-mode-icon" aria-hidden="true"'+
+@@ -30370,33 +30439,37 @@ function livePage(){
+     '<section data-live-step="profile" '+(liveEntry==='profile'?'':'hidden')+'><h2 tabindex="-1">Mon profil Live</h2>'+
+     '<div class="live-controls"><button type="button" class="pill" data-live="browse">Voir les directs</button><button type="button" class="solid" data-live="configure">Configurer le live</button></div></section>'+
+     '<section class="live-preparation" data-live-step="configure" '+(liveEntry==='configure'?'':'hidden')+'><h2 tabindex="-1">Pr\xE9parer le live</h2><div class="live-seats" id="live-seats" aria-label="Aper\xE7u des places">'+liveSeats()+'</div>'+
+-    '<div class="live-controls"><button type="button" class="pill" data-live="profile">Retour au profil Live</button><button type="button" class="pill" data-live="settings">'+buttonLabel('settings','Param\xE8tres')+'</button></div>'+
++
+     liveModePicker()+studioSetup()+
+-    '<details class="live-form"><summary>Configurer un direct priv\xE9</summary><form class="composer live-form" id="live-host">'+
+-    '<label>Type de s\xE9ance<select name="enartDiscipline"><option value="">Direct priv\xE9</option><option value="music">ENART \xB7 Musique</option>'+
+-    '<option value="dance">ENART \xB7 Danse</option><option value="visual">ENART \xB7 Arts plastiques</option></select></label>'+
+-    '<label data-enart-group hidden>Groupe priv\xE9 ENART<select name="enartGroup"><option value="">Choisir le groupe</option>'+
+-    inboxGroups.filter(group=>group.state==='admin'&&!group.discoverable).map(group=>'<option value="'+escapeHTML(group.id)+'">'+escapeHTML(group.name)+'</option>').join('')+
+-    '</select></label><fieldset><legend>Inviter des contacts</legend>'+
+-    (mail.contacts.length?mail.contacts.map(contact=>'<label><input type="checkbox" name="guest" value="'+escapeHTML(contact.code)+'"> '+escapeHTML(contact.name||'Contact')).join(''):'<p class="muted">Ajoute d\u2019abord tes contacts dans Messages.</p>')+
+-    '</fieldset><label>Nombre maximal d\u2019invit\xE9s<input name="audienceLimit" type="number" min="1" max="100" value="50" required></label>'+liveOptionFields(false)+'<button class="solid" data-live-launch aria-describedby="live-launch-note" '+(mail.contacts.length?disabled:'disabled')+'>Lancer le direct priv\xE9'+(activePage?' en tant que '+escapeHTML(state.profile.name):'')+'</button></form></details>'+
+     '<form class="live-form" id="public-live-host"><div class="live-launch-panel">'+
+-    liveDraftInput('title','Titre du live',100)+liveDraftInput('goal','Objectif du live',140)+
++    liveDraftInput('title','Titre du live',100)+
++    liveFold('group','Format et places',liveDraftInput('goal','Objectif du live',140)+
+     sessionCapacityFields(['public','course','workshop','conference','paid'])+
+     '<button type="button" class="pill" data-live-ticket-demo aria-haspopup="dialog">Simuler l\u2019acc\xE8s payant</button>'+
+     '<label>Format du direct<select name="liveLayout"><option value="standard">Standard</option>'+
+     '<option value="match" '+(liveDraft.match?'selected':'')+'>Live Match \xB7 4 cr\xE9ateurs</option>'+
+-    '</select></label>'+
+-    '<label>D\xE9compte avant le direct<select data-live-draft="countdown" name="countdown">'+
++    '</select></label>')+
++    liveFold('clock','Audience et d\xE9compte','<label>D\xE9compte avant le direct<select data-live-draft="countdown" name="countdown">'+
+     ['5','10'].map(seconds=>'<option value="'+seconds+'" '+(liveDraft.countdown===seconds?'selected':'')+'>'+seconds+' secondes</option>').join('')+
+     '</select></label>'+
+-    '<label>Qui peut regarder ?<select name="audience"><option value="public">Tout public</option><option value="followers">Mes abonn\xE9s</option><option value="friends">Amis confirm\xE9s</option></select></label>'+
+-    '<details id="live-public-interactions"><summary>Interactions des spectateurs</summary>'+liveOptionFields(true)+'</details>'+
+-    '<div class="related-settings">'+liveRulesShortcut('all','R\xE8glement des directs')+
+-    liveRulesShortcut('dance','R\xE8gles pour les lives de danse')+liveRulesShortcut('review','Examen des signalements')+'</div>'+
++    '<label>Qui peut regarder ?<select name="audience"><option value="public">Tout public</option><option value="followers">Mes abonn\xE9s</option><option value="friends">Amis confirm\xE9s</option></select></label>')+
++    liveFold('comment','Interactions des spectateurs',liveOptionFields(true),'id="live-public-interactions"')+
+     '<button class="solid" data-live-launch aria-describedby="live-launch-note" '+disabled+'>Lancer le live'+(activePage?' en tant que '+escapeHTML(state.profile.name):'')+'</button><small id="live-launch-note" role="status">'+escapeHTML(waiting)+'</small>'+
+     liveSetupHelp()+'</div></form>'+
+-    '<div class="live-controls"><button type="button" class="pill" data-promotion-demo>Simuler une promotion</button><button type="button" class="pill" data-goal-demo>Tester les objectifs cadeaux</button><button type="button" class="pill" data-poll-demo>Tester un sondage</button></div>'+
++    liveFold('inboxLock','Direct priv\xE9','<form class="composer live-form" id="live-host">'+
++    '<label>Type de s\xE9ance<select name="enartDiscipline"><option value="">Direct priv\xE9</option><option value="music">ENART \xB7 Musique</option>'+
++    '<option value="dance">ENART \xB7 Danse</option><option value="visual">ENART \xB7 Arts plastiques</option></select></label>'+
++    '<label data-enart-group hidden>Groupe priv\xE9 ENART<select name="enartGroup"><option value="">Choisir le groupe</option>'+
++    inboxGroups.filter(group=>group.state==='admin'&&!group.discoverable).map(group=>'<option value="'+escapeHTML(group.id)+'">'+escapeHTML(group.name)+'</option>').join('')+
++    '</select></label><fieldset><legend>Inviter des contacts</legend>'+
++    (mail.contacts.length?mail.contacts.map(contact=>'<label><input type="checkbox" name="guest" value="'+escapeHTML(contact.code)+'"> '+escapeHTML(contact.name||'Contact')).join(''):'<p class="muted">Ajoute d\u2019abord tes contacts dans Messages.</p>')+
++    '</fieldset><label>Nombre maximal d\u2019invit\xE9s<input name="audienceLimit" type="number" min="1" max="100" value="50" required></label>'+liveOptionFields(false)+'<button class="solid" data-live-launch aria-describedby="live-launch-note" '+(mail.contacts.length?disabled:'disabled')+'>Lancer le direct priv\xE9'+(activePage?' en tant que '+escapeHTML(state.profile.name):'')+'</button></form>')+
++    liveFold('book','R\xE8glements','<div class="related-settings">'+liveRulesShortcut('all','R\xE8glement des directs')+
++    liveRulesShortcut('dance','R\xE8gles pour les lives de danse')+liveRulesShortcut('review','Examen des signalements')+'</div>')+
++    liveFold('settings','Outils de test','<div class="live-controls">'+
++    '<button type="button" class="pill" data-promotion-demo>'+buttonLabel('trendUp','Simuler une promotion')+'</button>'+
++    '<button type="button" class="pill" data-goal-demo>'+buttonLabel('gift','Tester les objectifs cadeaux')+'</button>'+
++    '<button type="button" class="pill" data-poll-demo>'+buttonLabel('chart','Tester un sondage')+'</button></div>')+
+     '</section><section data-live-step="settings" '+(liveEntry==='settings'?'':'hidden')+'><h2 tabindex="-1">Param\xE8tres</h2>'+
+     '<form class="composer live-form" id="live-culture-form"><fieldset class="live-options"><legend>R\xE9gion et culture \xB7 facultatif</legend>'+
+     liveCultureFields.map(([key,label,values])=>'<p><label>'+label+'</label><select aria-label="'+label+'" name="'+key+'"><option value="">Non renseign\xE9</option>'+
+@@ -31032,6 +31105,8 @@ window.addEventListener('blur',updateVideoCallVisibility);
+ window.addEventListener('focus',updateVideoCallVisibility);
+ document.addEventListener('visibilitychange',updateVideoCallVisibility);
+ function stopLive(reason='completed'){
++  $('live-end-confirmation')?.close('cancel');
++  $('live-stage')?.removeAttribute('data-host-video-screen');
+   stopCallControls();
+   stopVideoCallVisibility();
+   cancelCallVideoTap();
+@@ -31110,7 +31185,7 @@ function updateLiveStage(room=broadcast.room){
+     tile.style.setProperty('--guest-order',index+1);
+   });
+ }
+-function installStudioLiveSettings(){
++function installStudioLiveSettings(fullscreen=false){
+   const controls=$('live-controls');
+   if(!controls||controls.querySelector('.studio-live-settings'))return;
+   const settings=document.createElement('details');
+@@ -31123,7 +31198,32 @@ function installStudioLiveSettings(){
+   const panel=document.createElement('section');
+   panel.className='studio-live-settings-panel';
+   panel.setAttribute('aria-label','Réglages du direct');
+-  for(const id of ['live-host-session-tools','live-layout','live-interactions','live-guests']){
++  if(fullscreen){
++    const badge=document.createElement('span');
++    badge.className='live-on-air-badge';
++    badge.textContent='En direct';
++    const stage=$('live-stage');
++    stage.append(badge);
++    const shortcuts=document.createElement('div');
++    shortcuts.className='live-controls';
++    shortcuts.setAttribute('role','group');
++    shortcuts.setAttribute('aria-label','Commandes du direct');
++    for(const control of [...controls.children]){
++      if(!control.matches('[data-live="stop"]'))shortcuts.append(control);
++    }
++    for(const [action,glyph,label] of [['rewards','wallet','R\xE9compenses Live'],['milestones','milestone','Objectifs Live']]){
++      const shortcut=surfaceIcon(glyph,label,()=>{
++        $('live-header-tools').querySelector('[data-live-header="'+action+'"]').click();
++      });
++      shortcut.classList.add('icon-button');
++      shortcuts.append(shortcut);
++    }
++    panel.append(shortcuts);
++    stage.setAttribute('data-host-video-screen','');
++  }
++  const sections=['live-host-session-tools','live-layout','live-interactions','live-guests'];
++  if(fullscreen)sections.splice(2,0,'live-appearance','studio-audience','live-stage-requests');
++  for(const id of sections){
+     const section=$(id);
+     if(section)panel.append(section);
+   }
+@@ -33633,11 +33733,13 @@ async function startLive(role, code='', contacts=[], capacity, options, shared=f
+         (studioId?liveStudioLink('Studio multicam\xE9ra',studioId):info.callMode==='video'?
+           '<a class="pill media-control" href="/studio/" target="_blank" rel="noopener" aria-label="Ouvrir le Studio" title="Ouvrir le Studio">'+icon('liveBroadcast')+'</a>':'')+
+         (info.callMode?'<button type="button" class="pill media-control" data-live="call-people" aria-label="'+(info.sessionCall?.sharedGroupCall?'Code du groupe':'Ajouter des personnes')+'" aria-haspopup="dialog">'+icon('inboxContactAdd')+'</button>':'')+
+-        liveCallControl('end',info.callMode?'Raccrocher':'Terminer le direct','type="button" data-live="stop"');
++        liveCallControl('end',info.callMode?'Raccrocher':'Terminer le direct','type="button" data-live="stop"'+
++          (info.callMode?'':' aria-haspopup="dialog"'));
+       renderLiveGuests(room);
+       renderLiveAppearance(room);
+       renderLiveLayout(room);
+       if(studioId&&studioDockMode)installStudioLiveSettings();
++      else if(!studioDockMode&&!info.callMode&&!broadcast.audioOnly)installStudioLiveSettings(true);
+       if(studioId)studioStop=window.tvStudio.hostControls(studioId,sourceRoom);
+       if(info.callMode)syncCallParticipants();
+       else{
+@@ -33762,6 +33864,28 @@ function openLiveDiscovery(origin){
+   showLiveSetup(liveEntry);
+   void checkLive();
+ }
++function confirmEndLive(trigger){
++  if($('live-end-confirmation'))return Promise.resolve(false);
++  const dialog=document.createElement('dialog');
++  dialog.id='live-end-confirmation';
++  dialog.setAttribute('aria-labelledby','live-end-confirmation-title');
++  dialog.setAttribute('aria-describedby','live-end-confirmation-description');
++  dialog.innerHTML='<h2 id="live-end-confirmation-title">Terminer le direct ?</h2>'+
++    '<p id="live-end-confirmation-description">La diffusion s\u2019arr\xEAtera pour toutes les personnes qui regardent.</p>'+
++    '<form method="dialog" class="live-controls">'+
++    '<button class="pill" value="cancel" autofocus>Annuler</button>'+
++    '<button class="solid" value="end">Terminer le direct</button></form>';
++  return new Promise(resolve=>{
++    dialog.addEventListener('close',()=>{
++      const confirmed=dialog.returnValue==='end';
++      dialog.remove();
++      if(!confirmed&&trigger?.isConnected)trigger.focus({preventScroll:true});
++      resolve(confirmed);
++    },{once:true});
++    document.body.append(dialog);
++    dialog.showModal();
++  });
++}
+ async function liveAction(action,button){
+   if(action==='viewer-previous'||action==='viewer-next'){
+     await switchViewerLive(action==='viewer-next'?1:-1);
+@@ -33780,6 +33904,10 @@ async function liveAction(action,button){
+     return;
+   }
+   if(action==='back'||action==='stop'){
++    if(action==='stop'&&broadcast.role==='host'&&broadcast.code&&!broadcast.callMode){
++      const {room,code,attempt}=broadcast;
++      if(!await confirmEndLive(button)||broadcast.room!==room||broadcast.code!==code||broadcast.attempt!==attempt)return;
++    }
+     if(studioDockMode){
+       await stopLive();
+       reportStudioDock('studio-dock-closed');
+@@ -37829,6 +37957,12 @@ function render(){
+   refreshIncomingCallBanner();
+   maybeOfferInterests();
+ }
++$('screen').addEventListener('invalid',event=>{
++  if(!event.target.closest('.live-preparation'))return;
++  for(let fold=event.target.closest('details');fold;fold=fold.parentElement.closest('details')){
++    fold.open=true;
++  }
++},true);
+ $('screen').addEventListener('click',event=>{
+   const button=event.target.closest('[data-live-preparation-mode]');
+   if(button){
