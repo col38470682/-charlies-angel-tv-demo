@@ -1,0 +1,87 @@
+import json
+from pathlib import Path
+import re
+import shutil
+import sys
+from playwright.sync_api import sync_playwright, expect
+
+code = Path(sys.argv[1]).read_text()
+def literal(name):
+    return json.loads(re.search(r'^const '+name+r' = (".*");$',code,re.M)[1])
+
+catalog = literal('makeupCatalogPage')
+camera = literal('cameraMakeupScript')
+saved = [[['#dcc4af',0]] * 4]
+errors = []
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which('google-chrome'))
+    page = browser.new_page(viewport={'width':393,'height':852},is_mobile=True)
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.route('https://fixture.test/',lambda route:route.fulfill(content_type='text/html',body='''
+      <div class="studio-capture">
+        <video id="studio-preview" autoplay muted playsinline width="240" height="180"></video>
+        <iframe class="studio-makeup-frame" src="/catalogue" width="390" height="600"></iframe>
+      </div>
+      <script type="module">
+      const canvas = document.createElement('canvas');
+      canvas.width=240; canvas.height=180;
+      const ctx=canvas.getContext('2d');
+      setInterval(()=>{ctx.fillStyle='#8b6556'; ctx.fillRect(0,0,240,180);},35);
+      document.querySelector('video').srcObject=canvas.captureStream(30);
+      </script>
+      <script type="module" src="/camera.js"></script>
+    '''))
+    page.route('**/camera.js',lambda route:route.fulfill(content_type='text/javascript',body=camera))
+    page.route('**/catalogue',lambda route:route.fulfill(content_type='text/html',body=catalog))
+    page.route('**/vision_bundle.mjs',lambda route:route.fulfill(content_type='text/javascript',headers={'Access-Control-Allow-Origin':'*'},body='''
+      export const FilesetResolver={forVisionTasks:async()=>({})};
+      const marks=Array.from({length:478},()=>({x:.5,y:.5}));
+      for (const [i,x,y] of [[33,.36,.46],[133,.46,.45],[362,.54,.45],[263,.64,.46]]) marks[i]={x,y};
+      export const FaceLandmarker={createFromOptions:async()=>({
+        detectForVideo(){return {faceLandmarks:[marks]};}
+      })};
+    '''))
+    def favorites(route):
+        request=route.request
+        if request.method=='POST':
+            settings=request.post_data_json['values']
+            if settings not in saved: saved.insert(0,settings)
+            route.fulfill(json={'saved':True})
+        elif 'partages=1' in request.url:
+            route.fulfill(json={'effects':[]})
+        else:
+            route.fulfill(json={'favorites':saved,'categories':[]})
+    page.route('**/api/studio/maquillage/favoris*',favorites)
+    page.goto('https://fixture.test/')
+    frame=page.frame_locator('iframe')
+    frame.get_by_role('button',name='Effets partagés').click()
+    expect(frame.locator('#favorites-list button')).to_have_count(8)
+    expect(frame.locator('#favorites-list canvas')).to_have_count(8)
+    for category, count in [('Apparence',1),('Musique',1),('Amusant',1),('Ambiance',2),('Fêtes',2),('Jeux',1)]:
+        frame.get_by_role('button',name=category,exact=True).click()
+        expect(frame.locator('#favorites-list button')).to_have_count(count)
+    frame.get_by_role('button',name='Musique',exact=True).click()
+    frame.get_by_role('button',name='Utiliser cet effet · Liner prisme').click()
+    expect(frame.locator('#art-makeup-editor legend')).to_have_text('Liner prisme')
+    frame.locator('#art-makeup-editor input[type=range]').evaluate(
+        "(input) => { input.value='67'; input.dispatchEvent(new Event('input', {bubbles:true})); }")
+    frame.locator('#art-makeup-editor input[type=color]').first.fill('#123456')
+    page.wait_for_function('''() => {
+      const video = document.querySelector('video');
+      const canvas = document.createElement('canvas');
+      canvas.width=240; canvas.height=180;
+      const ctx = canvas.getContext('2d');
+      window.cameraMakeup?.paint(ctx,video,0,0,240,180);
+      return ctx.getImageData(0,0,240,180).data.some((value,index)=>index%4===3&&value>0);
+    }''')
+    frame.get_by_role('button',name='Appliquer',exact=True).click()
+    frame.get_by_role('button',name='Favoris',exact=True).click()
+    expect(frame.get_by_role('button',name='Liner prisme',exact=True)).to_be_visible()
+    expect(frame.get_by_role('button',name='Favori 1',exact=True)).to_be_visible()
+    assert saved[0]['id']=='prisme' and saved[0]['intensity']==67 and saved[0]['colors'][0]=='#123456', saved[0]
+    frame.get_by_role('button',name='Liner prisme',exact=True).click()
+    frame.get_by_role('button',name='Appliquer',exact=True).click()
+    expect(frame.locator('#art-makeup-editor input[type=range]')).to_have_value('67')
+    assert not errors,errors
+    browser.close()
+print('Chromium mobile : huit vignettes, six catégories, retouche, composition caméra et favoris validés.')
