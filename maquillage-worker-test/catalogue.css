@@ -1,0 +1,6 @@
+#art-makeup-editor{margin:.6rem 0;border:1px solid #746e84;border-radius:.6rem;padding:.55rem}
+#art-makeup-editor label{display:inline-flex;min-height:2.3rem;align-items:center;gap:.3rem;margin:0 .5rem .2rem 0}
+#art-makeup-editor label:has(input[type=range]){display:flex}
+#art-makeup-editor input[type=range]{width:auto;min-width:3rem;flex:1}
+.favorite-look canvas{display:block;width:100%;max-width:9rem;height:auto;border-radius:.4rem}
+.favorite-look .use-artistic-effect{font-size:.82rem;color:#f3d598}
