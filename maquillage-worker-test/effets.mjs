@@ -1,0 +1,208 @@
+const model = (id, name, category, colors) => Object.freeze({
+  id, name, category, colors: Object.freeze(colors),
+});
+
+export const effects = Object.freeze([
+  model('glam', 'Glam doré', 'Apparence', ['#f8cd7d', '#9c5a38', '#3a2024']),
+  model('prisme', 'Liner prisme', 'Musique', ['#ffdf58', '#ff246c', '#6a55ff']),
+  model('toon', 'Regard BD', 'Amusant', ['#eff4ff', '#536bff', '#b72886']),
+  model('dualite', 'Demi-visage lunaire', 'Ambiance', ['#e6dff6', '#372447', '#191322']),
+  model('papillons', 'Jardin de papillons', 'Fêtes', ['#ffd56b', '#e95f9a', '#8863ed']),
+  model('carnaval', 'Carnaval chromatique', 'Fêtes', ['#ffce32', '#ff4064', '#3162ff']),
+  model('halo', 'Halo électrique', 'Jeux', ['#a7ef36', '#32d9ec', '#213a98']),
+  model('cosmique', 'Ailes cosmiques', 'Ambiance', ['#fa94d8', '#7756e3', '#201738']),
+]);
+const byId = new Map(effects.map(effect => [effect.id, effect]));
+
+export function effectSettings(id, { intensity = 100, colors } = {}) {
+  const effect = byId.get(id);
+  if (!effect || !Number.isFinite(intensity)) return null;
+  if (colors !== undefined && (!Array.isArray(colors) || colors.length !== 3 ||
+      !colors.every(color => typeof color === 'string' && /^#[\da-f]{6}$/i.test(color)))) return null;
+  return { id, intensity: Math.round(Math.max(0, Math.min(100, intensity))),
+    colors: [...(colors ?? effect.colors)] };
+}
+
+const oval = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365,
+  379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127,
+  162, 21, 54, 103, 67, 109];
+
+function path(ctx, points, fill, stroke, width = 1) {
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (const point of points.slice(1)) ctx.lineTo(...point);
+  if (fill) {
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+}
+
+function spot(ctx, x, y, rx, ry, color, blur = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(rx, ry);
+  const paint = blur ? ctx.createRadialGradient(0, 0, .12, 0, 0, 1) : color;
+  if (blur) {
+    paint.addColorStop(0, color);
+    paint.addColorStop(1, color + '00');
+  }
+  ctx.fillStyle = paint;
+  ctx.beginPath();
+  ctx.arc(0, 0, 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function star(ctx, x, y, radius, color) {
+  const points = Array.from({ length: 8 }, (_, i) => {
+    const angle = Math.PI * i / 4;
+    const reach = radius * (i % 2 ? .27 : 1);
+    return [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach];
+  });
+  path(ctx, points, color);
+}
+
+function wing(ctx, x, y, scale, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-17, -22, -24, -5, -11, 2);
+  ctx.bezierCurveTo(-20, 12, -3, 13, 0, 1);
+  ctx.bezierCurveTo(3, 13, 20, 12, 11, 2);
+  ctx.bezierCurveTo(24, -5, 17, -22, 0, 0);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+// Each eye is drawn in coordinates whose x-axis runs from the nose toward the temple.
+const eyeArt = {
+  glam(ctx, [gold, bronze, ink]) {
+    spot(ctx, 34, -13, 30, 12, bronze, true);
+    spot(ctx, 27, -10, 22, 10, gold, true);
+    path(ctx, [[2, 0], [24, -6], [45, -7], [62, -14], [52, -2], [20, 1]], ink);
+  },
+  prisme(ctx, colors) {
+    path(ctx, [[0, 0], [12, -15], [48, -23], [76, -25], [55, -3], [28, 3]], '#1e1525');
+    const gradient = ctx.createLinearGradient(6, 0, 74, 0);
+    colors.forEach((color, i) => gradient.addColorStop(i / 2, color));
+    for (const y of [-15, -8]) path(ctx, [[9, y + 3], [30, y], [53, y - 5], [72, y - 9]], null, gradient, 3);
+  },
+  toon(ctx, [white, blue, pink]) {
+    ctx.beginPath();
+    ctx.ellipse(28, -1, 31, 21, 0, 0, Math.PI * 2);
+    ctx.ellipse(27, -1, 25, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = white;
+    ctx.fill('evenodd');
+    path(ctx, [[1, -5], [12, -17], [31, -21], [48, -15], [55, -5]], null, pink, 4);
+    path(ctx, [[7, -7], [26, -13], [45, -7]], null, blue, 4);
+    for (const x of [16, 26, 36, 46]) spot(ctx, x, 24 + (x % 3), 2, 2, white);
+  },
+  dualite(ctx, [, violet, ink], side) {
+    spot(ctx, 32, -7, 34, 20, violet, true);
+    path(ctx, [[0, 1], [17, -10], [39, -13], [64, -21], [53, -4], [23, 0]], ink);
+    if (side === 1) star(ctx, 59, 17, 8, violet);
+  },
+  papillons(ctx, [gold, pink, purple]) {
+    spot(ctx, 38, -9, 36, 17, purple, true);
+    spot(ctx, 53, 16, 32, 21, pink, true);
+    wing(ctx, 64, -7, .62, gold);
+    wing(ctx, 53, 18, .41, gold);
+    wing(ctx, 11, -13, .34, pink);
+  },
+  carnaval(ctx, colors) {
+    for (let i = 0; i < 7; i++) {
+      const x = 8 + i * 8;
+      const y = -6 - (i % 3) * 5;
+      const color = colors[i % 3];
+      path(ctx, [[x, y], [x + 5, y - 16], [x + 12, y - 25 - i], [x + 8, y]], color);
+      spot(ctx, x + 1, 14 + (i * 7) % 18, 2, 2, color);
+    }
+  },
+  halo(ctx, [lime, cyan, blue]) {
+    spot(ctx, 30, -3, 41, 29, cyan, true);
+    spot(ctx, 23, 5, 28, 20, blue, true);
+    ctx.beginPath();
+    ctx.ellipse(31, -2, 34, 21, -.13, .28, 2.8);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = lime;
+    ctx.stroke();
+    for (const i of [0, 1, 2, 3, 4]) star(ctx, 50 + i * 4, 17 + i * 3, 2 + i % 2, cyan);
+  },
+  cosmique(ctx, [pink, purple, ink]) {
+    path(ctx, [[0, 1], [15, -15], [34, -21], [63, -27], [79, -37], [68, -9], [57, 5], [39, 9], [58, -5], [39, 0]], ink);
+    path(ctx, [[2, -1], [25, -13], [50, -17], [77, -34]], null, purple, 5);
+    path(ctx, [[14, -6], [35, -11], [61, -19]], null, pink, 2);
+    star(ctx, 53, 17, 9, pink);
+    star(ctx, 65, 12, 4, purple);
+  },
+};
+
+function lunarMask(ctx, points, colors) {
+  const center = [10, 151, 168, 6, 1, 2, 164, 18, 152].map(i => [...points[i]]);
+  for (const i of [1, 3, 5, 7]) center[i][0] -= Math.hypot(points[263][0] - points[33][0], points[263][1] - points[33][1]) * .055;
+  ctx.save();
+  ctx.globalAlpha *= .68;
+  path(ctx, [...oval.slice(0, 19).map(i => points[i]), ...[...center].reverse()], colors[0]);
+  ctx.restore();
+  path(ctx, center, null, colors[2], Math.max(1, Math.hypot(points[263][0] - points[33][0], points[263][1] - points[33][1]) * .025));
+}
+
+/**
+ * Paint on the destination video frame. Landmarks are normalized to the source.
+ * The viewport is the same drawImage destination rectangle used for the camera.
+ * Mirror the camera and makeup together in the parent compositor.
+ */
+export function paintMakeup(ctx, landmarks, viewport, settings) {
+  if (!settings) return false;
+  const active = effectSettings(settings.id, settings);
+  if (!active?.intensity || !landmarks || !viewport) return false;
+  const { x = 0, y = 0, width, height } = viewport;
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return false;
+
+  const needed = active.id === 'dualite'
+    ? [...oval, 151, 168, 6, 1, 2, 164, 18, 33, 133, 362, 263]
+    : [33, 133, 362, 263];
+  const points = [];
+  for (const i of needed) {
+    const p = landmarks[i];
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
+    points[i] = [x + p.x * width, y + p.y * height];
+  }
+  const eyes = [[133, 33], [362, 263]].map(([inside, outside], side) => {
+    const origin = points[inside];
+    const delta = points[outside].map((value, i) => value - origin[i]);
+    return { origin, angle: Math.atan2(delta[1], delta[0]), scale: Math.hypot(...delta) / 54, side };
+  });
+  if (eyes.some(eye => eye.scale < .04)) return false;
+
+  ctx.save();
+  try {
+    ctx.globalAlpha *= active.intensity / 100;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (active.id === 'dualite') lunarMask(ctx, points, active.colors);
+    for (const { origin, angle, scale, side } of eyes) {
+      ctx.save();
+      try {
+        ctx.translate(...origin);
+        ctx.rotate(angle);
+        ctx.scale(scale, side ? scale : -scale);
+        eyeArt[active.id](ctx, active.colors, side);
+      } finally {
+        ctx.restore();
+      }
+    }
+  } finally {
+    ctx.restore();
+  }
+  return true;
+}
