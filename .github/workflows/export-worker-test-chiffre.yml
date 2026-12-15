@@ -1,0 +1,75 @@
+name: Export chiffré du Worker de test
+on:
+  push:
+    branches: [codex/reprise-filtres-worker-test]
+    paths: [.github/workflows/export-worker-test-chiffre.yml]
+permissions: {}
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Lire et chiffrer le code du Worker de test
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          umask 077
+          if [[ -z "$CF_TOKEN" ]]; then
+            echo 'Le secret CLOUDFLARE_API_TOKEN est absent.'
+            exit 1
+          fi
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          if [[ -z "$CF_ACCOUNT" ]]; then
+            if ! curl --silent --show-error --fail --max-time 30 --header "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=2" -o "$temp_dir/accounts.json"; then
+              echo 'Cloudflare ne permet pas de déterminer le compte avec ce jeton. Configurez CLOUDFLARE_ACCOUNT_ID.'
+              exit 1
+            fi
+            CF_ACCOUNT="$(jq -er '.result | select(length == 1) | .[0].id' "$temp_dir/accounts.json")" || {
+              echo 'Configurez CLOUDFLARE_ACCOUNT_ID pour identifier le compte de test.'
+              exit 1
+            }
+          fi
+          [[ "$CF_ACCOUNT" =~ ^[0-9a-fA-F]{32}$ ]]
+          curl --silent --show-error --fail --max-time 60 \
+            --header "Authorization: Bearer $CF_TOKEN" \
+            --dump-header "$temp_dir/headers" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/charlies-angel-tv-test/content/v2" \
+            -o "$temp_dir/code"
+          test -s "$temp_dir/code"
+          awk 'tolower($0) ~ /^content-type:/ {print}' "$temp_dir/headers" > "$temp_dir/content-type.txt"
+          tar -C "$temp_dir" -czf "$temp_dir/worker.tar.gz" code content-type.txt
+          cat > "$temp_dir/certificat.pem" <<'CERTIFICAT'
+          -----BEGIN CERTIFICATE-----
+          MIIDLzCCAhegAwIBAgIUYdCHudf6rwk5rm3FQDvyyqJNx3gwDQYJKoZIhvcNAQEL
+          BQAwJzElMCMGA1UEAwwcQ2hhcmxpZSBBbmdlbCBUViBUZXN0IGV4cG9ydDAeFw0y
+          NjEyMTUyMTE2MTVaFw0yNjEyMTcyMTE2MTVaMCcxJTAjBgNVBAMMHENoYXJsaWUg
+          QW5nZWwgVFYgVGVzdCBleHBvcnQwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEK
+          AoIBAQC6dAvayjTmhkaUENp9mjiIELZtvDHkwT3d3/H5iUEinmd159BPZa+k1HgI
+          VKD5mWBWbjWHk/na3ZR2Qnem8WDJ9pQeajTYwPIypZsugTaS8f92VPAjKP/AHPfB
+          shfnerF+MS2L/j/zbLOpUZ0R9Ebn/a/slXY/SaveerX4p+6EVhAsohy32ww4TP7b
+          /TzPg66JbDoTbzfRmlSCF0p/E4c1681N2LjypX/dNJX2dzvnRusDRjdowxrqfQZy
+          iFoGy5cxMRHLCdHTAUxESLwZWwVmQ4WTthdSAEzJibTSx2R3AKvUD4QN96M6zMgM
+          oq070P7x1sqC8nIVdiPEMoV94fVBAgMBAAGjUzBRMB0GA1UdDgQWBBSBuEIjYMmh
+          gkwdOhPD9iXM1d+0vjAfBgNVHSMEGDAWgBSBuEIjYMmhgkwdOhPD9iXM1d+0vjAP
+          BgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQCk+BdIkJd70R/uIV42
+          ANqu4IisWTPHnb72C7sAsAc1OBcQHn5KXKo8c4c0Y028CQGsnJGH2qhWZATe9gNr
+          AmYGeN7KHZLdnyk7/4YrlUapr0H/53baGwK+9kJlZ46jXIzzh44a18mRUm2iMc8a
+          +OeOgGXJp0Sly0fRE2Lq1HxnWUngS1GrTR3h/4B9WoimUn9GXEQLfZPW2QqnZif6
+          GD+foJNbsVsSKMk4lEFRx491fqSMEfBW5Iys9oFZxEELM7Yi0l6UIXVDg5dnP6eq
+          3TZ5xQyS0J8u2wI4T23ad9yn8wTncbOfiiCQsF8gbJkE0EkGfN5NJjwIGDh8lkhB
+          yPHq
+          -----END CERTIFICATE-----
+          CERTIFICAT
+          openssl cms -encrypt -binary -aes-256-gcm -in "$temp_dir/worker.tar.gz" \
+            -outform DER -out "$RUNNER_TEMP/worker-test.cms" "$temp_dir/certificat.pem"
+      - name: Conserver uniquement l'archive chiffrée
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: worker-test-chiffre
+          path: ${{ runner.temp }}/worker-test.cms
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
