@@ -63,7 +63,7 @@ export const eyewearModels = [
   {id:'rectanglesOr', name:'Rectangles dorés', shape:'square', rim:4, detail:'double', palette:['#ce9c38','#48331d','#f8d395']},
   {id:'cristalY2K', name:'Cristal Y2K', shape:'angular', rim:4, detail:'crystal', palette:['#c7e9fc','#546884','#f0fdff']},
   {id:'aviateurAmbre', name:'Aviateur ambre', shape:'aviator', rim:2.5, detail:'double', palette:['#d9a155','#9b4c14','#ffe59e']},
-  {id:'sportMiroir', name:'Sport miroir', shape:'sport', rim:5, detail:'prism', palette:['#262232','#204b9e','#48f2bf']},
+  {id:'sportMiroir', name:'Sport miroir', shape:'sport', rim:5, detail:'sportMirror', palette:['#262232','#204b9e','#48f2bf']},
   {id:'sportSable', name:'Sport sable', shape:'sport', rim:7, detail:'matte', palette:['#c6ab82','#363638','#aba9a1']},
   {id:'grilleNoire', name:'Grille noire', shape:'sport', rim:6, detail:'mesh', palette:['#202329','#121416','#a5a9a9']},
   {id:'piloteRetro', name:'Masque pilote rétro', shape:'goggles', rim:8, detail:'strap', palette:['#673b31','#252634','#dbd3bc']},
@@ -81,9 +81,47 @@ export const eyewearById = new Map(eyewearModels.map(model => [model.id, model])
 const shieldShapes = new Set(['band','visor','butterfly','integral','ski','wave']);
 const shapePaths = new Map();
 
-function eyewearLayers(ctx, shape, descriptor, colors) {
+function sportMirrorLens(ctx, shape, [frame, tint, reflection], rim, view) {
+  ctx.save();
+  ctx.clip(shape);
+  const shift = view * 48;
+  const glass = ctx.createLinearGradient(18, -26, 82, 23);
+  glass.addColorStop(0, frame + 'ed');
+  glass.addColorStop(.46, tint + '88');
+  glass.addColorStop(.78, tint + 'aa');
+  glass.addColorStop(1, frame + 'd8');
+  ctx.fillStyle = glass;
+  ctx.fillRect(0, -45, 106, 92);
+  const sheen = ctx.createRadialGradient(39 + shift, -15, 2, 39 + shift, -8, 47);
+  sheen.addColorStop(0, reflection + 'bc');
+  sheen.addColorStop(.56, reflection + '57');
+  sheen.addColorStop(1, reflection + '00');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, -45, 106, 92);
+  const stripe = ctx.createLinearGradient(9 + shift, -31, 61 + shift, 10);
+  stripe.addColorStop(0, '#ffffff00');
+  stripe.addColorStop(.45, '#ffffff00');
+  stripe.addColorStop(.57, '#ffffff79');
+  stripe.addColorStop(.76, '#ffffff08');
+  stripe.addColorStop(1, '#ffffff00');
+  ctx.fillStyle = stripe;
+  ctx.fillRect(0, -45, 106, 92);
+  ctx.restore();
+
+  ctx.strokeStyle = frame;
+  ctx.lineWidth = rim;
+  ctx.stroke(shape);
+  path(ctx, [[15,-18],[38,-23],[64,-25],[89,-21]], null, reflection + '86', 1);
+  path(ctx, [[78,-10],[86,-15]], null, '#ffffff70', 1);
+}
+
+function eyewearLayers(ctx, shape, descriptor, colors, view = 0) {
   const [frame, tint, light] = colors;
   const {detail, rim} = descriptor;
+  if (detail === 'sportMirror') {
+    sportMirrorLens(ctx, shape, colors, rim, view);
+    return;
+  }
   const prism = detail === 'prism';
   ctx.save();
   ctx.clip(shape);
@@ -187,7 +225,7 @@ export function paintEyewear(ctx, corners, descriptor, colors, intensity, bridge
       ctx.scale(side*(1+side*skew),1);
       const arm = descriptor.detail === 'strap' ? 14 : 6;
       path(ctx,[[74,-14],[100,-19],[102,-13],[77,-9+arm]],frame);
-      eyewearLayers(ctx,glass,descriptor,colors);
+      eyewearLayers(ctx,glass,descriptor,colors,side * (skew + noseShift / 28));
       if (descriptor.detail === 'rivet') {
         for (const [x,y] of [[79,-9],[81,0],[79,9]]) spot(ctx,x,y,2,2,light);
       }
