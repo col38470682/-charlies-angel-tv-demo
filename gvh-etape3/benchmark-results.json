@@ -1,0 +1,994 @@
+{
+  "runs": [
+    {
+      "seed": 83519,
+      "frames": 100,
+      "n": 12,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4074099870041197,
+          "jitter": 3.403253252546419,
+          "protectedRmse": 1.651312844848776,
+          "ms": 0.002536349999999743,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.39340855510192,
+          "jitter": 2.2662691060341906,
+          "protectedRmse": 1.651312844848776,
+          "ms": 0.6434826800000013,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.533928731249,
+          "jitter": 2.1170045011600456,
+          "protectedRmse": 1.651312844848776,
+          "ms": 3.096102129999999,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.5016919134890014,
+          "jitter": 2.1192382362393016,
+          "protectedRmse": 1.651312844848776,
+          "ms": 4.2727630499999965,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.533928731249,
+          "jitter": 2.1170045011600456,
+          "protectedRmse": 1.651312844848776,
+          "ms": 3.1580212599999937,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 24117,
+      "frames": 100,
+      "n": 12,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.401705269132112,
+          "jitter": 3.3955503031268797,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 0.00005461999998487954,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.361560840066847,
+          "jitter": 2.2745126510397546,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 0.3909647999999993,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.4913244752115595,
+          "jitter": 2.127619574303679,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 3.463173959999997,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4747590155556005,
+          "jitter": 2.12943871368225,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 2.727975120000003,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.49633413008559,
+          "jitter": 2.129261880632811,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 5.82597180000002,
+          "selected": {
+            "linear": 34,
+            "diagonal": 66
+          }
+        }
+      ]
+    },
+    {
+      "seed": 99531,
+      "frames": 100,
+      "n": 12,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4002611524824893,
+          "jitter": 3.4084438193864854,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 0.00007201000001259672,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.383975178038176,
+          "jitter": 2.1665498874051954,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 0.16977818999998817,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.5074717357065897,
+          "jitter": 2.012691955258656,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 1.8407807300000014,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4879873099514684,
+          "jitter": 2.0148803133593383,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.5872019000000135,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.5074717357065897,
+          "jitter": 2.012691955258656,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.3556436500000064,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 83519,
+      "frames": 100,
+      "n": 16,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4074099870041197,
+          "jitter": 3.403253252546419,
+          "protectedRmse": 1.651312844848776,
+          "ms": 0.0000526899999977104,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.39340855510192,
+          "jitter": 2.2662691060341906,
+          "protectedRmse": 1.651312844848776,
+          "ms": 0.14497641999994812,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.456002413873809,
+          "jitter": 2.121170316538693,
+          "protectedRmse": 1.651312844848776,
+          "ms": 1.8205049900000176,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4449046783743955,
+          "jitter": 2.126091999600584,
+          "protectedRmse": 1.651312844848776,
+          "ms": 1.9526749499999778,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.456002413873809,
+          "jitter": 2.121170316538693,
+          "protectedRmse": 1.651312844848776,
+          "ms": 2.2279328100000155,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 24117,
+      "frames": 100,
+      "n": 16,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.401705269132112,
+          "jitter": 3.3955503031268797,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 0.00006172999996579165,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.361560840066847,
+          "jitter": 2.2745126510397546,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 0.13484746000001904,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.418180953080165,
+          "jitter": 2.1319876458218276,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 1.9390956499999674,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4124795009071054,
+          "jitter": 2.135837091728407,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 2.79270746999995,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.418180953080165,
+          "jitter": 2.1319876458218276,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 2.936832939999958,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 99531,
+      "frames": 100,
+      "n": 16,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4002611524824893,
+          "jitter": 3.4084438193864854,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 0.000059179999998377755,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.383975178038176,
+          "jitter": 2.1665498874051954,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 0.14378053000004,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.438660277499617,
+          "jitter": 2.017852391430188,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.1306165600000075,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4329887592619395,
+          "jitter": 2.022195848722118,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.5429593500000283,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.438660277499617,
+          "jitter": 2.017852391430188,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.2968579599999885,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 83519,
+      "frames": 100,
+      "n": 20,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4074099870041197,
+          "jitter": 3.403253252546419,
+          "protectedRmse": 1.651312844848776,
+          "ms": 0.00005929000001742679,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.39340855510192,
+          "jitter": 2.2662691060341906,
+          "protectedRmse": 1.651312844848776,
+          "ms": 0.11829734000002645,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.4288836464034493,
+          "jitter": 2.1283456428420164,
+          "protectedRmse": 1.651312844848776,
+          "ms": 1.9582423400000062,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4256234978189757,
+          "jitter": 2.1352953119508147,
+          "protectedRmse": 1.651312844848776,
+          "ms": 2.109738180000049,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.4288836464034493,
+          "jitter": 2.1283456428420164,
+          "protectedRmse": 1.651312844848776,
+          "ms": 2.386148179999991,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 24117,
+      "frames": 100,
+      "n": 20,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.401705269132112,
+          "jitter": 3.3955503031268797,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 0.00014810000002398737,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.361560840066847,
+          "jitter": 2.2745126510397546,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 0.14757479000000784,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.391466807398321,
+          "jitter": 2.138535039913108,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 2.4211889900000734,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.3872939362209853,
+          "jitter": 2.144879590736781,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 2.427914019999971,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.391466807398321,
+          "jitter": 2.138535039913108,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 3.1519824699999934,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 99531,
+      "frames": 100,
+      "n": 20,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4002611524824893,
+          "jitter": 3.4084438193864854,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 0.000052770000002055896,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.383975178038176,
+          "jitter": 2.1665498874051954,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 0.12305347999999867,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.4141360379928156,
+          "jitter": 2.024810114160541,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 1.9687241400000675,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4125832505021108,
+          "jitter": 2.0316346596657304,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.191067369999973,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.4141360379928156,
+          "jitter": 2.024810114160541,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.2756198400000085,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 83519,
+      "frames": 100,
+      "n": 32,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4074099870041197,
+          "jitter": 3.403253252546419,
+          "protectedRmse": 1.651312844848776,
+          "ms": 0.000048079999896799566,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.39340855510192,
+          "jitter": 2.2662691060341906,
+          "protectedRmse": 1.651312844848776,
+          "ms": 0.10994043000000601,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.3972535674258273,
+          "jitter": 2.16002290240707,
+          "protectedRmse": 1.651312844848776,
+          "ms": 2.1100754999999753,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.393770321044089,
+          "jitter": 2.170904053728529,
+          "protectedRmse": 1.651312844848776,
+          "ms": 2.3743008800000096,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.3972535674258273,
+          "jitter": 2.16002290240707,
+          "protectedRmse": 1.651312844848776,
+          "ms": 2.672703159999983,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 24117,
+      "frames": 100,
+      "n": 32,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.401705269132112,
+          "jitter": 3.3955503031268797,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 0.00004876000002695946,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.361560840066847,
+          "jitter": 2.2745126510397546,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 0.13956122000003235,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.363481248850167,
+          "jitter": 2.1664109102621456,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 2.256745069999961,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.3623648300733406,
+          "jitter": 2.177108984799875,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 2.88481654000012,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.363481248850167,
+          "jitter": 2.1664109102621456,
+          "protectedRmse": 1.6488439202954939,
+          "ms": 2.2898449399999663,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 99531,
+      "frames": 100,
+      "n": 32,
+      "width": 720,
+      "height": 900,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4002611524824893,
+          "jitter": 3.4084438193864854,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 0.00006142999987787334,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.383975178038176,
+          "jitter": 2.1665498874051954,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 0.11315482999993037,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.385575761379985,
+          "jitter": 2.053911110202812,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 3.1551476899999216,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.387192024997885,
+          "jitter": 2.064506164259052,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.6100723300000572,
+          "selected": {
+            "linear": 0,
+            "diagonal": 100
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.385575761379985,
+          "jitter": 2.053911110202812,
+          "protectedRmse": 1.6421491321146593,
+          "ms": 2.7437729299999774,
+          "selected": {
+            "linear": 100,
+            "diagonal": 0
+          }
+        }
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "n": 12,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4031254695395736,
+          "jitter": 3.402415791686595,
+          "ms": 0.0008876599999990731,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.379648191068981,
+          "jitter": 2.2357772148263804,
+          "ms": 0.4014085566666629,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.5109083140557167,
+          "jitter": 2.0857720102407935,
+          "ms": 2.800018939999999,
+          "selected": {
+            "linear": 300,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.488146079665357,
+          "jitter": 2.08785242109363,
+          "ms": 3.1959800233333375,
+          "selected": {
+            "linear": 0,
+            "diagonal": 300
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.5125781990137264,
+          "jitter": 2.086319445683838,
+          "ms": 3.77987890333334,
+          "selected": {
+            "linear": 234,
+            "diagonal": 66
+          }
+        }
+      ]
+    },
+    {
+      "n": 16,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4031254695395736,
+          "jitter": 3.402415791686595,
+          "ms": 0.00005786666665395993,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.379648191068981,
+          "jitter": 2.2357772148263804,
+          "ms": 0.14120147000000238,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.437614548151197,
+          "jitter": 2.0903367845969023,
+          "ms": 1.963405733333331,
+          "selected": {
+            "linear": 300,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4301243128478136,
+          "jitter": 2.09470831335037,
+          "ms": 2.429447256666652,
+          "selected": {
+            "linear": 0,
+            "diagonal": 300
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.437614548151197,
+          "jitter": 2.0903367845969023,
+          "ms": 2.4872079033333208,
+          "selected": {
+            "linear": 300,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "n": 20,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4031254695395736,
+          "jitter": 3.402415791686595,
+          "ms": 0.00008672000001449002,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.379648191068981,
+          "jitter": 2.2357772148263804,
+          "ms": 0.12964187000001098,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.411495497264862,
+          "jitter": 2.097230265638555,
+          "ms": 2.116051823333382,
+          "selected": {
+            "linear": 300,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.4085002281806904,
+          "jitter": 2.103936520784442,
+          "ms": 2.242906523333331,
+          "selected": {
+            "linear": 0,
+            "diagonal": 300
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.411495497264862,
+          "jitter": 2.097230265638555,
+          "ms": 2.6045834966666646,
+          "selected": {
+            "linear": 300,
+            "diagonal": 0
+          }
+        }
+      ]
+    },
+    {
+      "n": 32,
+      "results": [
+        {
+          "mode": "classic",
+          "rmse": 2.4031254695395736,
+          "jitter": 3.402415791686595,
+          "ms": 0.000052756666600544126,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "temporal",
+          "rmse": 2.379648191068981,
+          "jitter": 2.2357772148263804,
+          "ms": 0.12088549333332292,
+          "selected": {
+            "linear": 0,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "linear",
+          "rmse": 2.3821035258853263,
+          "jitter": 2.126781640957342,
+          "ms": 2.507322753333286,
+          "selected": {
+            "linear": 300,
+            "diagonal": 0
+          }
+        },
+        {
+          "mode": "diagonal",
+          "rmse": 2.381109058705105,
+          "jitter": 2.137506400929152,
+          "ms": 2.623063250000062,
+          "selected": {
+            "linear": 0,
+            "diagonal": 300
+          }
+        },
+        {
+          "mode": "hybrid",
+          "rmse": 2.3821035258853263,
+          "jitter": 2.126781640957342,
+          "ms": 2.5687736766666425,
+          "selected": {
+            "linear": 300,
+            "diagonal": 0
+          }
+        }
+      ]
+    }
+  ]
+}
