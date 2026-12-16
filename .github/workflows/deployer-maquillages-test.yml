@@ -1,7 +1,7 @@
-name: Publier les maquillages artistiques sur le Worker de test
+name: Publier la deuxième collection de maquillages sur le Worker de test
 on:
   push:
-    branches: [codex/reprise-filtres-worker-test]
+    branches: [codex/nouveaux-filtres-maquillage-test]
     paths:
       - .github/workflows/deployer-maquillages-test.yml
       - maquillage-worker-test/**
