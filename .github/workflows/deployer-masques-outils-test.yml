@@ -1,0 +1,93 @@
+name: Publier les masques animaux dans les outils du Worker de test
+on:
+  push:
+    branches: [codex/masques-outils-test]
+    paths:
+      - .github/workflows/deployer-masques-outils-test.yml
+      - masques-outils-test/**
+permissions:
+  contents: read
+concurrency:
+  group: charlies-angel-tv-test-maquillage
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Préparer Chromium pour la vérification
+        run: |
+          python -m pip install playwright==1.62.0
+          if ! command -v google-chrome >/dev/null; then
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Mettre à jour le module du Worker de test
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          umask 077
+          test -n "$CF_TOKEN"
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          api=https://api.cloudflare.com/client/v4
+          if [[ -z "$CF_ACCOUNT" ]]; then
+            curl --silent --show-error --fail --max-time 30 --header "Authorization: Bearer $CF_TOKEN" \
+              "$api/accounts?per_page=2" -o "$temp_dir/accounts.json"
+            CF_ACCOUNT="$(jq -er '.result | select(length == 1) | .[0].id' "$temp_dir/accounts.json")"
+          fi
+          [[ "$CF_ACCOUNT" =~ ^[0-9a-fA-F]{32}$ ]]
+          worker="$api/accounts/$CF_ACCOUNT/workers/scripts/charlies-angel-tv-test"
+          download_source() {
+            curl --silent --show-error --fail --max-time 60 --header "Authorization: Bearer $CF_TOKEN" \
+              --dump-header "$2" "$worker/content/v2" -o "$1"
+          }
+          deployment() {
+            curl --silent --show-error --fail --max-time 30 --header "Authorization: Bearer $CF_TOKEN" \
+              "$worker/deployments" | jq -ce '.result.deployments[0] | {id, versions}'
+          }
+          deployment > "$temp_dir/deployment-before"
+          download_source "$temp_dir/before" "$temp_dir/before-headers"
+          python masques-outils-test/integrer.py "$temp_dir/before" "$temp_dir/before-headers" "$temp_dir/cloudflare-entry.js"
+          node --input-type=module --check < "$temp_dir/cloudflare-entry.js" >/dev/null 2>&1 || { echo "Module Worker invalide"; exit 1; }
+          node maquillage-artistique/test-animal-masks.mjs
+          python masques-outils-test/verifier.py "$temp_dir/cloudflare-entry.js"
+
+          # Recheck the baseline after the browser test in case another deployment ran.
+          download_source "$temp_dir/current" "$temp_dir/current-headers"
+          python masques-outils-test/integrer.py "$temp_dir/current" "$temp_dir/current-headers" "$temp_dir/verified.js"
+          cmp "$temp_dir/cloudflare-entry.js" "$temp_dir/verified.js"
+          deployment > "$temp_dir/deployment-current"
+          cmp "$temp_dir/deployment-before" "$temp_dir/deployment-current"
+          status="$(curl --silent --show-error --max-time 90 --output "$temp_dir/result.json" --write-out '%{http_code}' \
+            --request PUT --header "Authorization: Bearer $CF_TOKEN" \
+            --form 'metadata={"main_module":"cloudflare-entry.js"};type=application/json' \
+            --form "cloudflare-entry.js=@$temp_dir/cloudflare-entry.js;type=application/javascript+module" \
+            "$worker/content")"
+          if [[ "$status" != 2* ]] || ! jq -e '.success == true' "$temp_dir/result.json" >/dev/null; then
+            echo "Cloudflare a refusé le déploiement (HTTP $status)."
+            jq -r '.errors[]? | .code' "$temp_dir/result.json"
+            exit 1
+          fi
+          download_source "$temp_dir/after" "$temp_dir/after-headers"
+          PYTHONPATH=studio-photo-video-test python - "$temp_dir" <<'PY'
+          from pathlib import Path
+          import sys
+          from integrer_studio_photo import extract
+          folder = Path(sys.argv[1])
+          actual = extract((folder/'after').read_bytes(), (folder/'after-headers').read_bytes())
+          if actual != (folder/'cloudflare-entry.js').read_bytes():
+              raise SystemExit('La réponse de Cloudflare ne contient pas encore le module déployé.')
+          print('Cloudflare renvoie le module de test mis à jour.')
+          PY
+          deployment > "$temp_dir/deployment-after"
+          if cmp -s "$temp_dir/deployment-before" "$temp_dir/deployment-after"; then
+            echo 'Cloudflare ne confirme pas encore un nouveau déploiement actif.'
+            exit 1
+          fi
+          jq -er '.versions[] | select(.percentage == 100) | "Version active : " + .version_id' "$temp_dir/deployment-after" 
+
