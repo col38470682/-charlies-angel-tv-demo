@@ -1,7 +1,7 @@
-name: Publier les filtres de lunettes sur le Worker de test
+name: Publier Portrait rosé et Sport miroir sur le Worker de test
 on:
   push:
-    branches: [codex/filtres-lunettes-test]
+    branches: [codex/portrait-et-sport-miroir-test]
     paths:
       - .github/workflows/deployer-maquillages-test.yml
       - maquillage-worker-test/**
