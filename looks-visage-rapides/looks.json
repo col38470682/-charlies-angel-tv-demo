@@ -1,0 +1,14 @@
+[
+  {"id":"express-naturel","name":"Éclat naturel","zones":{"front":"eclat-satine","nez":"reflet-nacre","levres":"gloss-transparent"}},
+  {"id":"express-satin","name":"Portrait satiné","zones":{"yeux":"fard-champagne","contour":"contour-bronze","front":"eclat-satine","levres":"brun-satine"}},
+  {"id":"express-nude","name":"Nude velours","zones":{"yeux":"liner-brun","sourcils":"gel-brun","contour":"blush-peche","levres":"contour-nude"}},
+  {"id":"express-rose","name":"Rose poudré","zones":{"yeux":"fard-champagne","contour":"blush-rose","levres":"rose-mat"}},
+  {"id":"express-peche","name":"Lueur pêche","zones":{"yeux":"liner-brun","contour":"blush-peche","nez":"reflet-nacre","levres":"gloss_noisette-levres"}},
+  {"id":"express-moka","name":"Moka discret","zones":{"yeux":"liner-brun","sourcils":"gel-fonce","contour":"contour-bronze","levres":"brun-satine"}},
+  {"id":"express-glace","name":"Nacre glacée","zones":{"yeux":"fard-champagne","front":"eclat-satine","nez":"reflet-nacre","levres":"gloss-transparent"}},
+  {"id":"express-prune","name":"Regard prune","zones":{"yeux":"fard-prune","sourcils":"gel-fonce","contour":"blush-rose","levres":"brun-satine"}},
+  {"id":"express-encre","name":"Liner graphique","zones":{"yeux":"liner-fin","sourcils":"gel-fonce","levres":"contour-nude"}},
+  {"id":"express-nuit","name":"Éclat de nuit","zones":{"yeux":"strass-fins","front":"etoiles-dorees","nez":"reflet-nacre","levres":"rose-mat"}},
+  {"id":"express-solaire","name":"Bronze solaire","zones":{"yeux":"champagne_bronze-yeux","contour":"contour-bronze","front":"eclat-satine","levres":"gloss-transparent"}},
+  {"id":"express-cerise","name":"Cerise satinée","zones":{"yeux":"liner-fin","contour":"blush-rose","levres":"ciel_bonbon-levres"}}
+]
