@@ -1,10 +1,10 @@
-name: Publier les outils latéraux avant le direct sur le Worker de test
+name: Publier les looks visage rapides sur le Worker de test
 on:
   push:
-    branches: [codex/outils-lateraux-avant-direct-test]
+    branches: [codex/looks-visage-rapides-test]
     paths:
       - .github/workflows/deployer-maquillages-test.yml
-      - outils-lateraux-avant-direct/**
+      - looks-visage-rapides/**
 permissions:
   contents: read
 concurrency:
@@ -52,14 +52,14 @@ jobs:
           }
           deployment > "$temp_dir/deployment-before"
           download_source "$temp_dir/before" "$temp_dir/before-headers"
-          python outils-lateraux-avant-direct/integrer.py "$temp_dir/before" "$temp_dir/before-headers" "$temp_dir/cloudflare-entry.js"
+          python looks-visage-rapides/integrer.py "$temp_dir/before" "$temp_dir/before-headers" "$temp_dir/cloudflare-entry.js"
           node --input-type=module --check < "$temp_dir/cloudflare-entry.js"
           python outils-camera-lateraux/verifier.py "$temp_dir/cloudflare-entry.js"
-          python outils-lateraux-avant-direct/verifier.py "$temp_dir/cloudflare-entry.js"
+          python looks-visage-rapides/verifier.py "$temp_dir/cloudflare-entry.js"
 
           # Recheck the baseline after the browser test in case another deployment ran.
           download_source "$temp_dir/current" "$temp_dir/current-headers"
-          python outils-lateraux-avant-direct/integrer.py "$temp_dir/current" "$temp_dir/current-headers" "$temp_dir/verified.js"
+          python looks-visage-rapides/integrer.py "$temp_dir/current" "$temp_dir/current-headers" "$temp_dir/verified.js"
           cmp "$temp_dir/cloudflare-entry.js" "$temp_dir/verified.js"
           status="$(curl --silent --show-error --max-time 90 --output "$temp_dir/result.json" --write-out '%{http_code}' \
             --request PUT --header "Authorization: Bearer $CF_TOKEN" \
