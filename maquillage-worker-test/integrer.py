@@ -8,15 +8,16 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 MODULE = 'cloudflare-entry.js'
-BASE_SHA = 'ce181454b2032c8991b2d919d7bad36cff772055f3a0f014e0a77b61e1998de3'
+BASE_SHA = '135357c15446b717e36c303fff9ce84c9bec05b5e18c0d322f2c584986586d16'
 
 
 RENDERER_START = 'const artisticMakeup = (() => {\n'
-RENDERER_END = '\nreturn { effects, effectSettings, paintMakeup, oval };\n})();\n'
+RENDERER_END = '\nreturn { effects, effectSettings, paintMakeup, oval, outsideLip, insideLip };\n})();\n'
 
 
 def bundle_renderer():
-    renderer = re.sub(r'^export ', '', (ROOT / 'effets.mjs').read_text(), flags=re.M)
+    modules = [(ROOT / name).read_text() for name in ('montures.mjs', 'effets.mjs')]
+    renderer = re.sub(r'^export |^import .*?;\n', '', '\n'.join(modules), flags=re.M)
     return (RENDERER_START + renderer +
             '\nreturn { effects, effectSettings, paintMakeup, oval, outsideLip, insideLip };\n})();\n')
 
@@ -31,20 +32,27 @@ def update_renderer(source, renderer):
     return source[:start] + renderer + source[stop:]
 
 
+def replace_once(source, old, new):
+    if source.count(old) != 1:
+        raise ValueError('Point d’intégration inattendu : ' + old)
+    return source.replace(old, new, 1)
+
+
 def update_catalog(html, renderer):
     html = update_renderer(html, renderer)
-    anchor = '  artisticMakeup.paintMakeup(ctx, landmarks, {width:144,height:104}, settings);'
-    if html.count(anchor) != 1:
-        raise ValueError('La vignette du catalogue est introuvable.')
-    thumbnail_details = """  landmarks[9] = {x: .5, y: 28 / 104};
-  for (const [ring, rx, ry] of [[artisticMakeup.outsideLip, 11, 5], [artisticMakeup.insideLip, 8, 1.8]]) {
-    ring.forEach((index, position) => {
-      const angle = Math.PI + position * 2 * Math.PI / ring.length;
-      landmarks[index] = {x: (72 + rx * Math.cos(angle)) / 144, y: (75 + ry * Math.sin(angle)) / 104};
-    });
-  }
-"""
-    return html.replace(anchor, thumbnail_details + anchor, 1)
+    html = replace_once(html, "['ambiance','Ambiance'],['ia','IA']",
+                        "['ambiance','Ambiance'],['lunettes','Lunettes'],['ia','IA']")
+    html = replace_once(html, "Ambiance:'ambiance', Fêtes:'fetes', Jeux:'jeux'",
+                        "Ambiance:'ambiance', Fêtes:'fetes', Jeux:'jeux', Lunettes:'lunettes'")
+    html = replace_once(html,
+                        "    artTitle.textContent = artisticMakeup.effects.find(effect => effect.id === artisticLook.id).name;",
+                        """    const design = artisticMakeup.effects.find(effect => effect.id === artisticLook.id);
+    artTitle.textContent = design.name;
+    const labels = design.category === 'Lunettes' ? ['Monture', 'Verres', 'Reflets'] : ['Teinte 1', 'Teinte 2', 'Teinte 3'];
+    artColors.forEach((input,index) => {
+      input.parentNode.firstChild.textContent = labels[index] + ' ';
+    });""")
+    return html
 
 
 def update_literal(source, name, transform):
@@ -79,6 +87,8 @@ def main():
     renderer = bundle_renderer()
     source = update_literal(source, 'makeupCatalogPage', lambda html: update_catalog(html, renderer))
     source = update_literal(source, 'cameraMakeupScript', lambda script: update_renderer(script, renderer))
+    source = replace_once(source, "const makeupEffectCategories=['jeux','fetes','amusant','apparence','musique','ambiance','ia'];",
+                          "const makeupEffectCategories=['jeux','fetes','amusant','apparence','musique','ambiance','lunettes','ia'];")
     args.output.write_text(update_renderer(source, renderer))
 
 
