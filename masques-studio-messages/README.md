@@ -1,54 +1,63 @@
 # Étape 2 — masques animaux dans Messages et Studio
 
-**État : correctif de reprise préparé ; pas de déploiement Cloudflare.** Le Worker
-de test précédemment validé (version 6f02b813-8a69-4bdc-bb36-75261119b00c) possède
-déjà les masques dans Créer et dans la préparation du direct. L'observation réelle
-des menus a confirmé que les trois outils suivants ont des interfaces distinctes.
+**16 décembre 2026 : déployé directement chez Cloudflare sur le Worker de test
+`charlies-angel-tv-test`. Nouvelle version active affichée : `82f4baa6`.
+Version précédente : `6f02b813-8a69-4bdc-bb36-75261119b00c`.**
 
-- Caméra Messages : bouton Masques animaux à côté des commandes de capture, même
-  composite existant que Créer, sélection, retrait et personnalisation.
-- Studio maquillage Photo/Vidéo : bouton à côté de la caméra ; le masque est peint
-  sur le canvas qui fournit la photo et la vidéo. Le maquillage est conservé et
-  redevient visible après retrait du masque.
+- Caméra Messages : bouton Masques animaux à côté des commandes de capture,
+  même composite que Créer, sélection, retrait et personnalisation.
+- Studio maquillage Photo/Vidéo : bouton à côté de la caméra ; le masque est
+  prévu dans le canvas qui fournit la photo et la vidéo. Le maquillage reste
+  disponible après retrait du masque.
 - Studio multicaméra : adaptateur de flux local/LiveKit et panneau indépendant ;
   pas de seconde acquisition caméra, audio conservé ; transfert temporaire du
-  choix de masque à la préparation du direct de la même régie.
-  Si l'enregistreur local est présent, son ancrage doit être reconnu et le flux
-  traité doit être utilisé. Toute structure inconnue bloque la construction.
+  choix de masque à la préparation du direct de la même régie. L'enregistreur
+  local utilise le flux traité et le microphone indépendant.
 
-Le catalogue et la personnalisation utilisent le module déjà déployé
-`/studio/maquillage-direct.mjs` (32 masques). Pas de nouvelle route serveur, de
-migration D1, de modification du paiement ni de transfert de données faciales.
+Le catalogue partage le module existant `/studio/maquillage-direct.mjs`, inchangé
+(32 masques). Pas de migration D1 ni de modification du paiement. La production
+n'a pas été modifiée.
 
-## Vérifications effectuées
+## Vérifications
 
-- Test des 32 formes, intensité, couleurs et suivi simulé.
-- Test unitaire Node de l'adaptateur multicaméra (flux simulés, retrait, audio,
-  publication simulée et préférence par régie).
-- Ancrages de Messages et de Studio multicaméra sur l'archive locale du 14 décembre
-  2026 ; Studio photo/vidéo sur le HTML de la version maquillage sauvegardée.
-- Syntaxe des scripts et refus d'une intégration en double.
-- Les tests navigateur complets sont fournis dans `verifier.py`, mais n'ont pas
-  pu être exécutés ici : le binaire Chromium de l'environnement était absent.
-  Ni le module Worker actif complet ni une caméra réelle n'ont été vérifiés
-  après le correctif. La structure actuelle de la régie, notamment l'enregistreur,
-  peut avoir changé depuis l'archive.
+- Tests Node : 32 formes, intensité, couleurs et transformations simulées ;
+  adaptateur multicaméra, retrait, audio, publication simulée et préférence par
+  régie. Tests réussis.
+- Construit à partir du module Worker actif exact ; génération locale des six
+  réponses HTTP 200, syntaxe de chaque script vérifiée. Le suffixe Cloudflare
+  génère les mêmes six réponses, octet par octet, que le correctif direct.
+- Le module partagé et la page d'accueil de Studio sont identiques avant/après.
+- Environnement Cloudflare : la réinsertion de tout le fichier et l'import
+  échouant, un suffixe de 30 266 octets, qui n'altère que les quatre réponses
+  HTTP ciblées, a été ajouté à la version existante. Le fichier relu dans
+  l'éditeur correspondait exactement au candidat validé. Cloudflare a confirmé
+  la nouvelle version active.
+- Navigateur en ligne : bouton et catalogue ouverts dans les trois outils ;
+  choix Lapin (photo/vidéo et Messages) et Koala (Studio multicaméra). Le
+  Studio multicaméra a été ouvert dans une régie de test existante, sans lancer
+  de live. Les contrôles photo/vidéo restent présents.
+- **Limite :** le navigateur distant ne disposait pas d'une vraie caméra.
+  Rendu sur un visage réel, enregistrement final et flux LiveKit à plusieurs
+  appareils doivent être validés sur le téléphone de l'utilisateur. Les tests
+  complets de pixels avec Playwright (`verifier.py`) n'ont pas été exécutés ici
+  faute de Chromium local. Ne pas assimiler la simulation à un véritable direct.
 
-## Reprise sécurisée
+## Reproduction sécurisée
 
-1. Exporter **la version active** du Worker de test uniquement, dans un environnement
-   autorisé et privé, sous le nom `cloudflare-entry.js`. Ne pas exporter les
-   variables d'environnement, secrets, jetons, données D1 ou identifiants.
-2. Conserver la sauvegarde intacte. Depuis ce dépôt, exécuter localement :
-   `python masques-studio-messages/integrer.py cloudflare-entry.js cloudflare-entry-masques.js`.
-   Un ancrage inattendu stoppe la construction sans modifier le fichier original.
-3. Vérifier la syntaxe JavaScript et les trois parcours avec un navigateur de
-   test, notamment capture photo/vidéo, changement de caméra, démarrage et arrêt
-   du live, sélection et retrait de masque, enregistrement local et son.
-   Ne pas déployer si un test échoue ou si la version active a changé.
-4. Publier uniquement sur `charlies-angel-tv-test`, depuis l'environnement privé
-   autorisé, puis vérifier les trois menus sur mobile. Ne jamais substituer
-   l'ancienne archive au Worker actif.
+Le dépôt ne contient ni export du Worker, ni suffixe généré avec ses ancrages
+privés, ni données utilisateur, ni secrets, ni workflow de déploiement.
 
-Ce dossier ne contient ni code serveur privé exporté, ni workflow de récupération
-ou de déploiement automatique. La production demeure inchangée.
+Dans un environnement local, privé et explicitement autorisé, conserver
+l'export exact de la version précédente ci-dessus sous `cloudflare-entry.js`.
+Puis :
+```sh
+python masques-studio-messages/verifier_worker.py cloudflare-entry.js ./resultats-prives
+node masques-studio-messages/test-multicamera.mjs
+```
+
+L'outil construit les deux variantes, compare les six réponses et crée deux
+fichiers privés (suffixe et module complet). Ne pas les publier dans GitHub.
+Le suffixe est propre à la base validée ; l'ajout en double ou des ancrages
+non reconnus bloquent la construction. Ne jamais réappliquer sur la version
+82f4baa6 ni remplacer la version courante par une ancienne sauvegarde.
+Toute nouvelle base nécessite une intégration et validation distinctes.
