@@ -35,7 +35,10 @@ document.addEventListener('click',async event=>{
         pendingLook=confirmedLook=null;
         renderer.pick(settings);
         if(!settings?.intensity){clear();cameraStatus('');}
-        else await apply({id:'express',intensity:100,composite:renderer},null,cameraStatus);
+        else {
+          await apply({id:'express',intensity:100,composite:renderer},null,cameraStatus);
+          if(!window.cameraMakeup?.active())throw Error('Le suivi du visage est indisponible.');
+        }
         state.settings=settings;
       }
     });
