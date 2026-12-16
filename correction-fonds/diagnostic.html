@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Charlie’s Angel TV · Diagnostic du détourage</title>
+<style>body{font:16px system-ui;background:#141622;color:#fff7e9;max-width:760px;margin:auto;padding:1rem}h1{font:600 1.5rem system-ui}main{display:grid;gap:1rem}canvas,img{object-fit:contain;width:100%;height:auto;background:#212439;border-radius:.7rem;max-height:65vh}button{padding:.7rem;background:#d6ac60;color:#181622;border:0;border-radius:.5rem;font:600 1rem system-ui}video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}p{margin:0}.status{padding:.75rem;border:1px solid #88724c;border-radius:.6rem}label{display:grid;gap:.2rem}input{max-width:100%;padding:.4rem}</style></head><body><main><h1>Diagnostic du détourage</h1><p>Test local avec un portrait de démonstration, ou une image de ta galerie. Aucune image personnelle n’est envoyée au serveur.</p><label>Image personnelle (facultatif)<input id="file" type="file" accept="image/*"></label><img id="portrait" alt="Portrait utilisé en entrée" src="data:image/webp;base64,PORTRAIT_BASE64"><canvas id="output" width="640" height="360" aria-label="Résultat du détourage devant le plateau TV"></canvas><video muted playsinline id="video"></video><button id="start">Lancer le diagnostic</button><p class="status" id="status" role="status">Prêt.</p><p id="metrics"></p><a href="/studio/maquillage-photo-video" style="color:#e8c77d">Retour à la caméra</a></main>
+<script type="module">
+import {creerArrierePlan,imageBackground} from '/studio/arriere-plans-v2.mjs';
+const $=id=>document.getElementById(id),portrait=$('portrait'),video=$('video'),output=$('output'),ctx=output.getContext('2d');
+const source=document.createElement('canvas');source.width=640;source.height=360;const sc=source.getContext('2d');let revision=0,stream,raf,renderer,url;
+$('file').onchange=async()=>{const file=$('file').files?.[0];if(!file)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);portrait.src=url;await portrait.decode().catch(()=>{});};
+$('start').onclick=async()=>{
+ const token=++revision;cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());renderer?.reset();$('status').textContent='Initialisation…';$('metrics').textContent='';
+ try{
+  await portrait.decode();const background={...await imageBackground('/studio/fonds/plateau.webp','plateau'),zoom:.64,height:-.09,title:'ÉMISSION DE DÉMONSTRATION — Charlie’s Angel TV',ticker:true,logo:true};
+  if(!source.captureStream)throw Error('Flux canvas indisponible dans ce navigateur.');
+  const paintSource=()=>{sc.fillStyle='#3e464e';sc.fillRect(0,0,source.width,source.height);const s=Math.min(source.width/portrait.naturalWidth,source.height/portrait.naturalHeight);const w=portrait.naturalWidth*s,h=portrait.naturalHeight*s;sc.drawImage(portrait,(source.width-w)/2,(source.height-h)/2,w,h);};
+  paintSource();stream=source.captureStream(15);video.srcObject=stream;await video.play();
+  renderer=creerArrierePlan(t=>{$('status').textContent=t;});renderer.set(background);
+  const frame=now=>{if(token!==revision)return;paintSource();renderer.paint(ctx,video,now);const d=renderer.diagnostic();$('metrics').textContent='Format : '+(d.format||'—')+' · Zone personne : '+Math.round(d.personCoverage*100)+' % · '+d.status;raf=requestAnimationFrame(frame);};raf=requestAnimationFrame(frame);
+ }catch(e){$('status').textContent='Diagnostic indisponible : '+e.message;}
+};
+</script></body></html>
