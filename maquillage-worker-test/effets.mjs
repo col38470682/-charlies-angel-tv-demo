@@ -21,17 +21,25 @@ export const effects = Object.freeze([
   model('emeraudeMiroir', 'Émeraude miroir', 'Ambiance', ['#157571', '#8ee2d4', '#14232b']),
   model('rougeSatin', 'Rouge satin', 'Apparence', ['#be164d', '#ad6d51', '#2b1723']),
   model('lueurPeche', 'Lueur pêche', 'Apparence', ['#db7463', '#ffcfaa', '#793c38']),
+  model('portraitRose', 'Portrait rosé', 'Apparence', ['#e6af91', '#b84661', '#ffceb8']),
   ...eyewearModels.map(({id, name, palette}) => model(id, name, 'Lunettes', palette)),
 ]);
 const byId = new Map(effects.map(effect => [effect.id, effect]));
 
-export function effectSettings(id, { intensity = 100, colors } = {}) {
+const portraitDefaults = [45, 55, 42];
+
+export function effectSettings(id, { intensity = 100, colors, levels } = {}) {
   const effect = byId.get(id);
   if (!effect || !Number.isFinite(intensity)) return null;
   if (colors !== undefined && (!Array.isArray(colors) || colors.length !== 3 ||
       !colors.every(color => typeof color === 'string' && /^#[\da-f]{6}$/i.test(color)))) return null;
-  return { id, intensity: Math.round(Math.max(0, Math.min(100, intensity))),
+  const settings = { id, intensity: Math.round(Math.max(0, Math.min(100, intensity))),
     colors: [...(colors ?? effect.colors)] };
+  if (id !== 'portraitRose') return settings;
+  const channels = levels ?? portraitDefaults;
+  if (!Array.isArray(channels) || channels.length !== 3 ||
+      !channels.every(level => Number.isInteger(level) && level >= 0 && level <= 100)) return null;
+  return { ...settings, levels: [...channels] };
 }
 
 const oval = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365,
@@ -249,6 +257,64 @@ function paintFaceDetails(ctx, landmarks, bounds, {id, colors}) {
   ctx.restore();
 }
 
+function paintPortrait(ctx, landmarks, bounds, { colors, levels, intensity }, left, right) {
+  const { x, y, width, height } = bounds;
+  const [glow, blush, gloss] = colors;
+  const [glowLevel, blushLevel, glossLevel] = levels.map(value => value / 100);
+  const landmark = index => {
+    const point = landmarks[index];
+    return point && Number.isFinite(point.x) && Number.isFinite(point.y)
+      ? [x + point.x * width, y + point.y * height] : null;
+  };
+  const dx = right[0] - left[0], dy = right[1] - left[1];
+  const distance = Math.hypot(dx, dy);
+  if (distance < 8) return false;
+  const angle = Math.atan2(dy, dx);
+  const softly = (index, rx, ry, color, strength) => {
+    const point = landmark(index);
+    if (!point || !strength) return;
+    ctx.save();
+    ctx.translate(...point);
+    ctx.rotate(angle);
+    ctx.globalAlpha *= strength;
+    spot(ctx, 0, 0, distance * rx, distance * ry, color, true);
+    ctx.restore();
+  };
+
+  ctx.save();
+  try {
+    ctx.globalAlpha *= intensity / 100;
+    softly(50, .225, .13, blush, blushLevel * .44);
+    softly(280, .225, .13, blush, blushLevel * .44);
+    softly(101, .15, .07, glow, glowLevel * .36);
+    softly(330, .15, .07, glow, glowLevel * .36);
+    softly(151, .21, .13, glow, glowLevel * .23);
+    softly(1, .064, .049, glow, glowLevel * .44);
+    if (glossLevel) {
+      const rings = [outsideLip.map(landmark), insideLip.map(landmark)];
+      const lip = landmark(17);
+      const inner = landmark(14);
+      if (lip && inner && rings.every(ring => ring.every(Boolean))) {
+        ctx.beginPath();
+        for (const [first, ...rest] of rings) {
+          ctx.moveTo(...first);
+          for (const point of rest) ctx.lineTo(...point);
+          ctx.closePath();
+        }
+        ctx.clip('evenodd');
+        ctx.globalAlpha *= glossLevel * .59;
+        const [gx, gy] = inner.map((value, index) => value * .65 + lip[index] * .35);
+        ctx.translate(gx, gy);
+        ctx.rotate(angle);
+        spot(ctx, 0, 0, distance * .145, distance * .032, gloss, true);
+      }
+    }
+  } finally {
+    ctx.restore();
+  }
+  return true;
+}
+
 /**
  * Paint on the destination video frame. Landmarks are normalized to the source.
  * The viewport is the same drawImage destination rectangle used for the camera.
@@ -269,6 +335,9 @@ export function paintMakeup(ctx, landmarks, viewport, settings) {
     const p = landmarks[i];
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
     points[i] = [x + p.x * width, y + p.y * height];
+  }
+  if (active.id === 'portraitRose') {
+    return paintPortrait(ctx, landmarks, {x,y,width,height}, active, points[33], points[263]);
   }
   const descriptor = eyewearById.get(active.id);
   if (descriptor) {
