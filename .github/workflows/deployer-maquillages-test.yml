@@ -1,10 +1,10 @@
-name: Publier le suivi du visage et les filtres de portrait sur le Worker de test
+name: Publier le studio maquillage Photo et Vidéo sur le Worker de test
 on:
   push:
-    branches: [codex/portrait-suivi-video-test]
+    branches: [codex/studio-maquillage-photo-video-test]
     paths:
       - .github/workflows/deployer-maquillages-test.yml
-      - maquillage-worker-test/**
+      - studio-photo-video-test/**
 permissions:
   contents: read
 concurrency:
@@ -52,13 +52,13 @@ jobs:
           }
           deployment > "$temp_dir/deployment-before"
           download_source "$temp_dir/before" "$temp_dir/before-headers"
-          python maquillage-worker-test/integrer.py "$temp_dir/before" "$temp_dir/before-headers" "$temp_dir/cloudflare-entry.js"
+          python studio-photo-video-test/integrer_studio_photo.py "$temp_dir/before" "$temp_dir/before-headers" "$temp_dir/cloudflare-entry.js"
           node --input-type=module --check < "$temp_dir/cloudflare-entry.js"
-          python maquillage-worker-test/verifier-studio.py "$temp_dir/cloudflare-entry.js"
+          python studio-photo-video-test/verifier-studio-photo.py "$temp_dir/cloudflare-entry.js"
 
           # Recheck the baseline after the browser test in case another deployment ran.
           download_source "$temp_dir/current" "$temp_dir/current-headers"
-          python maquillage-worker-test/integrer.py "$temp_dir/current" "$temp_dir/current-headers" "$temp_dir/verified.js"
+          python studio-photo-video-test/integrer_studio_photo.py "$temp_dir/current" "$temp_dir/current-headers" "$temp_dir/verified.js"
           cmp "$temp_dir/cloudflare-entry.js" "$temp_dir/verified.js"
           status="$(curl --silent --show-error --max-time 90 --output "$temp_dir/result.json" --write-out '%{http_code}' \
             --request PUT --header "Authorization: Bearer $CF_TOKEN" \
@@ -71,10 +71,10 @@ jobs:
             exit 1
           fi
           download_source "$temp_dir/after" "$temp_dir/after-headers"
-          PYTHONPATH=maquillage-worker-test python - "$temp_dir" <<'PY'
+          PYTHONPATH=studio-photo-video-test python - "$temp_dir" <<'PY'
           from pathlib import Path
           import sys
-          from integrer import extract
+          from integrer_studio_photo import extract
           folder = Path(sys.argv[1])
           actual = extract((folder/'after').read_bytes(), (folder/'after-headers').read_bytes())
           if actual != (folder/'cloudflare-entry.js').read_bytes():
