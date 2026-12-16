@@ -2,7 +2,9 @@
  * No direct payment paths. All accounting mutations are internal trusted functions,
  * not browser routes. The host must supply the verified session / role adapter.
  */
-const MODELS = new Set(['prisme','citronFume','emeraudeMiroir','crepusculePaillete','glam','roseVelours','cosmique','papillons','sireneAbyssale','halo','carnaval','dualite']);
+const MODELS = new Set(['prisme','citronFume','emeraudeMiroir','crepusculePaillete','glam','roseVelours','cosmique','papillons','sireneAbyssale','halo','carnaval','dualite',
+  "animal-dog","animal-cat","animal-rabbit","animal-mouse","animal-hamster","animal-bear","animal-koala","animal-panda","animal-fox","animal-wolf","animal-raccoon","animal-deer","animal-squirrel","animal-monkey","animal-lion","animal-tiger","animal-leopard","animal-zebra","animal-giraffe","animal-elephant","animal-hippo","animal-pig","animal-cow","animal-goat","animal-sheep","animal-chicken","animal-rooster","animal-duck","animal-owl","animal-penguin","animal-frog","animal-crocodile"
+]);
 const TYPES = new Set(['photo','video','live']);
 const ID=/^[A-Za-z0-9._:-]{1,160}$/;
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
