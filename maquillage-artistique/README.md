@@ -3,7 +3,7 @@
 Archive de développement séparée des looks rapides validés. Aucun changement de la branche main, aucun déploiement du Worker public ni de mutation de la base en production.
 
 ## Aperçu validable
-Le dossier `apercu/` conserve le prototype privé : 12 looks existants, trois teintes et intensité personnalisables, rendu local du visage, création, soumission et redirection au catalogue, vérification simulée des cas douteux et simulation des droits photo/vidéo/direct. Les créations et l'historique du prototype restent dans le stockage local du navigateur. Les liens et les autorisations de la caméra dépendent du navigateur. Aucun transfert d'argent.
+Le dossier `apercu/` conserve le prototype privé : 12 looks artistiques et 32 masques animaux regroupés par catégorie, trois teintes et intensité personnalisables, rendu local du visage, création, soumission et redirection au catalogue, vérification simulée des cas douteux et simulation des droits photo/vidéo/direct. Les masques animaux utilisent les points faciaux pour leur position, leur échelle et leur orientation, en conservant des ouvertures pour les yeux. Ils peuvent être personnalisés et proposés au catalogue. Les créations et l'historique du prototype restent dans le stockage local du navigateur. Les liens et les autorisations de la caméra dépendent du navigateur. Aucun transfert d'argent.
 
 Pour lancer une copie locale : depuis ce dossier, `python -m http.server 8080 --directory apercu`, puis ouvrir `http://localhost:8080`. L'accès caméra nécessite localhost ou HTTPS.
 
@@ -13,12 +13,13 @@ Pour lancer une copie locale : depuis ce dossier, `python -m http.server 8080 --
 ## Module serveur et test
 - `serveur/001_maquillage_artistique.sql` : migration additive SQLite/D1, indépendante des tables existantes.
 - `serveur/artistique-api.mjs` : recettes validées, identités dérivées de la session vérifiée, catalogue des seuls looks approuvés, file de modération, API des revenus personnels, hooks internes des usages, des recettes confirmées et des remboursements.
+- `test-animal-masks.mjs` : contrôle des 32 rendus, de la rotation et de la perte simulée du visage ; lancer `node test-animal-masks.mjs`.
 - `serveur/test.mjs` : tests locaux avec le moteur SQLite natif de Node.js 24. Exécuter `node serveur/test.mjs`.
 
 Aucun taux n'est présélectionné ou injecté dans la migration. Les recettes sans politique active ou sans assiette confirmée ont le statut `awaiting_policy`, sans commission calculée. Les taux, enregistrés en points de base, sont versionnés et indépendants par type de contenu. Les montants sont en centimes entiers. Les événements sont idempotents; les remboursements sont plafonnés au montant original et enregistrés séparément. Le registre n'accorde pas de droit de retrait ni de paiement.
 
 ## Raccordement restant au Worker de test
-Ce module est testé en local et archivé, mais **n'est pas encore raccordé au Worker Cloudflare actif**. Le Worker complet n'est pas présent dans cette branche; les scripts existants téléchargent et modifient le Worker déployé. Avant tout déploiement :
+Ce module (incluant la liste des 32 identifiants de masques animaux autorisés) est testé en local et archivé, mais **n'est pas encore raccordé au Worker Cloudflare actif**. Le Worker complet n'est pas présent dans cette branche; les scripts existants téléchargent et modifient le Worker déployé. Avant tout déploiement :
 
 1. Sauvegarder le Worker de test et contrôler le schéma effectif de sa D1. Appliquer la migration sur cette base de test uniquement, après vérification de compatibilité.
 2. Monter `artisticRoutes(request, env.DATABASE, {authenticate, verifyMutation, screen})` à partir du véritable binding D1 et des helpers d'authentification, anti-CSRF et modération de Charlie’s Angel TV. Le nom `DATABASE` est un exemple à remplacer par le binding confirmé. Le moteur de modération doit recevoir uniquement les données autorisées; en cas d'absence ou d'erreur, le module place le look en attente plutôt que de publier sans contrôle.
