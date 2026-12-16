@@ -1,4 +1,10 @@
 import {artisticPresets,artisticSettings,paintArtistic,artisticThumbnail} from './artistique.mjs';
+import {animalPresets,animalSettings,paintAnimalMask,animalThumbnail} from './animal-masks.mjs';
+const presets=[...artisticPresets,...animalPresets];
+const isAnimal=id=>typeof id==='string'&&id.startsWith('animal-');
+const lookSettings=(id,options)=>isAnimal(id)?animalSettings(id,options):artisticSettings(id,options);
+const paintLook=(ctx,marks,viewport,settings)=>isAnimal(settings?.id)?paintAnimalMask(ctx,marks,viewport,settings):paintArtistic(ctx,marks,viewport,settings);
+const lookThumbnail=settings=>isAnimal(settings.id)?animalThumbnail(settings):artisticThumbnail(settings);
 import mesh from './mesh.mjs';
 const $=id=>document.getElementById(id);
 const key='ca-makeup-artistique-v2';
@@ -10,7 +16,7 @@ let current=null, compare=false, mode='photo', source='demo', sourceImage=null, 
 const canvas=$('preview'), ctx=canvas.getContext('2d'), video=$('camera');
 const W=480,H=600;
 canvas.width=W;canvas.height=H;
-const validLook=look=>look&&artisticSettings(look.base,look.settings);
+const validLook=look=>look&&lookSettings(look.base,look.settings);
 function selectedCommunity(){return store.looks.find(l=>l.id===current?.communityId&&l.status==='published')||null;}
 const demo=Array.from({length:478},()=>({x:.5,y:.5}));
 mesh.ids.forEach((id,i)=>{const [x,y]=mesh.uv[i];demo[id]={x:.5+(x-.5)*.65,y:.08+y*.84};});
@@ -62,7 +68,7 @@ function render(now=0){
       marks=points;
     } else ctx.drawImage(media,fit.x,fit.y,fit.width,fit.height);
   }
-  if(current&&!compare&&marks)paintArtistic(ctx,marks,viewport,current.settings);
+  if(current&&!compare&&marks)paintLook(ctx,marks,viewport,current.settings);
   if(source==='camera')ctx.restore();
 }
 function loop(now){try{render(now);}catch(error){console.warn(error.message);}requestAnimationFrame(loop);}
@@ -130,19 +136,40 @@ for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
 };
 function makeCard(name,id,settings,author,fn){
   const button=document.createElement('button');button.type='button';button.className='look-card';button.dataset.id=id;button.setAttribute('aria-pressed',String((current?.communityId||current?.settings.id)===id));
-  button.append(artisticThumbnail(settings));const title=document.createElement('span');title.textContent=name;button.append(title);
+  button.append(lookThumbnail(settings));const title=document.createElement('span');title.textContent=name;button.append(title);
   if(author){const by=document.createElement('small');by.textContent='Par '+author;button.append(by);const state=document.createElement('small');state.className='published';state.textContent='Partagé · test';button.append(state);}
   button.onclick=fn;return button;
 }
-for(const preset of artisticPresets){
-  $('looks-list').append(makeCard(preset.name,preset.id,artisticSettings(preset.id),null,()=>selectLook({name:preset.name,settings:artisticSettings(preset.id)})));
-  $('template').add(new Option(preset.name,preset.id));
+let family='makeup';
+function setFamily(next){
+ family=next;const animal=next==='animals';
+ $('family-makeup').setAttribute('aria-pressed',String(!animal));$('family-animals').setAttribute('aria-pressed',String(animal));
+ $('looks-heading').textContent=animal?'Masques animaux':'Looks artistiques';
+ $('looks-list').hidden=animal;$('animals-list').hidden=!animal;$('animal-filter').hidden=!animal;
 }
+$('family-makeup').onclick=()=>setFamily('makeup');$('family-animals').onclick=()=>setFamily('animals');
+const choosePreset=preset=>{
+ selectLook({name:preset.name,settings:lookSettings(preset.id)});
+ if(window.matchMedia('(max-width:759px)').matches)canvas.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+const makeupOptions=document.createElement('optgroup');makeupOptions.label='Maquillage artistique';
+const animalOptions=document.createElement('optgroup');animalOptions.label='Masques animaux';
+for(const preset of artisticPresets){
+ $('looks-list').append(makeCard(preset.name,preset.id,lookSettings(preset.id),null,()=>choosePreset(preset)));
+ makeupOptions.append(new Option(preset.name,preset.id));
+}
+for(const group of [...new Set(animalPresets.map(p=>p.group))])$('animal-group').add(new Option(group,group));
+for(const preset of animalPresets){
+ const card=makeCard(preset.name,preset.id,lookSettings(preset.id),null,()=>choosePreset(preset));
+ card.dataset.group=preset.group;$('animals-list').append(card);animalOptions.append(new Option(preset.name,preset.id));
+}
+$('template').append(makeupOptions,animalOptions);
+$('animal-group').onchange=()=>{const group=$('animal-group').value;for(const card of $('animals-list').children)card.hidden=Boolean(group&&card.dataset.group!==group);};
 function resetColors(){
- const preset=artisticPresets.find(p=>p.id===$('template').value)||artisticPresets[0];
+ const preset=presets.find(p=>p.id===$('template').value)||(family==='animals'?animalPresets[0]:artisticPresets[0]);
  preset.colors.forEach((c,i)=>$('color'+(i+1)).value=c);$('intensity').value=100;$('intensity-value').value='100 %';
 }
-function draft(){return artisticSettings($('template').value,{colors:[1,2,3].map(i=>$('color'+i).value),intensity:$('intensity').valueAsNumber});}
+function draft(){return lookSettings($('template').value,{colors:[1,2,3].map(i=>$('color'+i).value),intensity:$('intensity').valueAsNumber});}
 function previewDraft(){
  const settings=draft();if(!settings)return;
  $('intensity-value').value=settings.intensity+' %';
@@ -151,6 +178,7 @@ function previewDraft(){
 $('template').onchange=()=>{resetColors();previewDraft();};
 for(const id of ['color1','color2','color3','intensity','name'])$(id).addEventListener('input',previewDraft);
 function openEditor(){
+ if(!current?.settings && family==='animals'){$('template').value=animalPresets[0].id;resetColors();}
  if(current?.settings){$('template').value=current.settings.id;current.settings.colors.forEach((c,i)=>$('color'+(i+1)).value=c);$('intensity').value=current.settings.intensity;$('intensity-value').value=current.settings.intensity+' %';}
  openTab('create');
 }
@@ -226,3 +254,4 @@ $('capture').onclick=()=>{
 };
 window.addEventListener('pagehide',()=>{stopCamera();if(recording&&recorder?.state!=='inactive')recorder.stop();if(mediaURL)URL.revokeObjectURL(mediaURL);});
 resetColors();renderCommunity();recalc();
+if(new URLSearchParams(location.search).get("categorie")==="animaux")setFamily("animals");
