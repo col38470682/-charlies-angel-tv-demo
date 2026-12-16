@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {rasterCountryFlag} from './flag-raster.mjs';
+let drawn;
+globalThis.document={createElement:()=>({getContext(){return {drawImage:(...args)=>drawn=args}},toDataURL(){return 'data:image/png;base64,x'}})};
+globalThis.Image=class{async decode(){}};
+const img={naturalWidth:300,naturalHeight:150};
+const flat=await rasterCountryFlag(img,{f:'s<svg viewBox="0 0 640 480"></svg>'});
+assert.equal(flat.src,'data:image/png;base64,x');
+assert.deepEqual(drawn,[img,0,0,640,480]);
+await rasterCountryFlag(img,{f:"s<svg viewBox='0 0 2000 500'></svg>"});
+assert.deepEqual(drawn,[img,0,0,1024,256]);
+assert.equal(await rasterCountryFlag(img,{f:'wxxx'}),img);
+console.log('PASS: SVG source rasterized in its viewBox proportions, raster images unchanged.');
