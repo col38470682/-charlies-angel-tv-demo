@@ -1,10 +1,10 @@
-name: Publier le studio maquillage Photo et Vidéo sur le Worker de test
+name: Publier le maquillage avant le direct sur le Worker de test
 on:
   push:
-    branches: [codex/studio-maquillage-photo-video-test]
+    branches: [codex/maquillage-avant-direct-test]
     paths:
       - .github/workflows/deployer-maquillages-test.yml
-      - studio-photo-video-test/**
+      - maquillage-avant-direct/**
 permissions:
   contents: read
 concurrency:
@@ -52,13 +52,13 @@ jobs:
           }
           deployment > "$temp_dir/deployment-before"
           download_source "$temp_dir/before" "$temp_dir/before-headers"
-          python studio-photo-video-test/integrer_studio_photo.py "$temp_dir/before" "$temp_dir/before-headers" "$temp_dir/cloudflare-entry.js"
+          python maquillage-avant-direct/integrer.py "$temp_dir/before" "$temp_dir/before-headers" "$temp_dir/cloudflare-entry.js"
           node --input-type=module --check < "$temp_dir/cloudflare-entry.js"
-          python studio-photo-video-test/verifier-studio-photo.py "$temp_dir/cloudflare-entry.js"
+          python maquillage-avant-direct/verifier.py "$temp_dir/cloudflare-entry.js"
 
           # Recheck the baseline after the browser test in case another deployment ran.
           download_source "$temp_dir/current" "$temp_dir/current-headers"
-          python studio-photo-video-test/integrer_studio_photo.py "$temp_dir/current" "$temp_dir/current-headers" "$temp_dir/verified.js"
+          python maquillage-avant-direct/integrer.py "$temp_dir/current" "$temp_dir/current-headers" "$temp_dir/verified.js"
           cmp "$temp_dir/cloudflare-entry.js" "$temp_dir/verified.js"
           status="$(curl --silent --show-error --max-time 90 --output "$temp_dir/result.json" --write-out '%{http_code}' \
             --request PUT --header "Authorization: Bearer $CF_TOKEN" \
