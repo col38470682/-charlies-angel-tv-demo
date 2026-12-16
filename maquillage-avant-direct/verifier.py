@@ -24,7 +24,7 @@ sdk = subprocess.check_output(['node', '--input-type=module'],
                               input='process.stdout.write('+sdk_literal+');', text=True)
 preparation = code[code.index('function openLivePreparation('):code.index('\nasync function startLive(')]
 css = code[code.index('.live-countdown.live-camera-preview{'):code.index('.live-stage-requests{')]
-html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style>'
+html = '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><body>'
 html += '<script src="/livekit-client.js"></script><script>'+preparation+'''
 const tracks=[];
 const liveDraft={facing:'user',videoMic:true};
@@ -79,6 +79,7 @@ with sync_playwright() as playwright:
       }})};
     """))
     page.goto('https://fixture.test/')
+    assert not errors,errors
     expect(page.get_by_role('dialog',name='Choisir le mode du direct')).to_be_visible()
     makeup=page.get_by_role('button',name='Maquillage',exact=True)
     makeup.click()
