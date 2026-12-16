@@ -1,7 +1,7 @@
-name: Publier Portrait rosé et Sport miroir sur le Worker de test
+name: Publier le suivi du visage et les filtres de portrait sur le Worker de test
 on:
   push:
-    branches: [codex/portrait-et-sport-miroir-test]
+    branches: [codex/portrait-suivi-video-test]
     paths:
       - .github/workflows/deployer-maquillages-test.yml
       - maquillage-worker-test/**
