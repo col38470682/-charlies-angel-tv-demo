@@ -26,8 +26,8 @@ def standalone(html):
       '<button id="studio-animals-toggle" type="button" aria-expanded="false" aria-controls="studio-animals-panel">Masques animaux</button>')
     html=once(html,'<p id="message" role="status"></p>',
       '<section id="studio-animals-panel" class="animal-mask-panel" aria-label="Masques animaux" hidden><h2>Masques animaux</h2><p id="studio-animals-status" role="status"></p><div id="studio-animals-list"></div></section>\n<p id="message" role="status"></p>')
-    html=once(html,'  const say=message=>{status.textContent=message;};',
-      '  const say=message=>{status.textContent=message;};\n'+read('standalone.js'))
+    html=once(html,'  function refresher(){',
+      read('standalone.js')+'\n  function refresher(){')
     html=once(html,'        dessinerCadre(ctx,video,points,mesh,layers,{yeux:eyeSurface});',
       '        dessinerCadre(ctx,video,points,mesh,animalRenderer?.active()?[]:layers,{yeux:eyeSurface});\n'
       '        if(points&&animalRenderer?.active())animalRenderer.paint(ctx,points,0,0,canvas.width,canvas.height);')
@@ -54,6 +54,16 @@ def messages(source):
     def camera(script):
         for marker in ('look.composite.paint','cameraMakeup','creerRenduMasque'):
             if marker not in script:raise ValueError('Compositing caméra actuel absent : '+marker)
+        # The previous compositor only found the immersive publication camera.
+        # Prefer the open Messages dialog and respect its contained aspect ratio.
+        script=once(script,"  const preview=document.querySelector('.studio-capture #studio-preview');",
+          "  const messagePreview=document.querySelector('.message-camera-dialog[open] #studio-preview');\n"
+          "  const preview=messagePreview||document.querySelector('.studio-capture #studio-preview');")
+        script=once(script,"  if(document.querySelector('.studio-capture .studio-views[data-dual=\"true\"]')){",
+          "  if(preview.closest('.studio-views')?.dataset.dual==='true'){")
+        script=once(script,"        const scale=Math.max(width/video.videoWidth,height/video.videoHeight);",
+          "        if(messagePreview){overlay.style.left=video.offsetLeft+'px';overlay.style.top=video.offsetTop+'px';overlay.style.right='auto';overlay.style.bottom='auto';overlay.style.width=width+'px';overlay.style.height=height+'px';}\n"
+          "        const scale=(messagePreview?Math.min:Math.max)(width/video.videoWidth,height/video.videoHeight);")
         return script+'\n'+read('messages.js')
     return update_literal(source,'cameraMakeupScript',camera)
 
