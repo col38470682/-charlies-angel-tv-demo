@@ -64,6 +64,7 @@ const studioCamera={stream:true,opening:false,recorder:null};
 const icon=()=>'',messageDurationLabel=n=>n+' s',formatCameraAdjustment=n=>n,updateMessageTorch=()=>{};
 const tabs=(items,selected,name)=>'<div class="tabs">'+items.map(([id,label])=>'<button type="button" data-'+name+'="'+id+'">'+label+'</button>').join('')+'</div>';
 const cameraStatus=()=>{},clear=()=>{look={};document.getElementById('result').getContext('2d').clearRect(0,0,480,480)};
+window.cameraMakeup={active:()=>Boolean(look?.composite?.active())};
 const apply=async next=>{look=next;next.composite.paint(document.getElementById('result').getContext('2d'),window.marks,0,0,480,480);};
 """
  serve('/messages',preamble+functions+'\nrenderCameraControls();\n'+(ROOT/'messages.js').read_text()+'</script>')
