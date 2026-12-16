@@ -55,9 +55,9 @@ with sync_playwright() as p:
     page.goto('https://fixture.test/')
     frame=page.frame_locator('iframe')
     frame.get_by_role('button',name='Effets partagés').click()
-    expect(frame.locator('#favorites-list button')).to_have_count(8)
-    expect(frame.locator('#favorites-list canvas')).to_have_count(8)
-    for category, count in [('Apparence',1),('Musique',1),('Amusant',1),('Ambiance',2),('Fêtes',2),('Jeux',1)]:
+    expect(frame.locator('#favorites-list button')).to_have_count(16)
+    expect(frame.locator('#favorites-list canvas')).to_have_count(16)
+    for category, count in [('Apparence',4),('Musique',2),('Amusant',1),('Ambiance',4),('Fêtes',3),('Jeux',2)]:
         frame.get_by_role('button',name=category,exact=True).click()
         expect(frame.locator('#favorites-list button')).to_have_count(count)
     frame.get_by_role('button',name='Musique',exact=True).click()
@@ -82,6 +82,22 @@ with sync_playwright() as p:
     frame.get_by_role('button',name='Liner prisme',exact=True).click()
     frame.get_by_role('button',name='Appliquer',exact=True).click()
     expect(frame.locator('#art-makeup-editor input[type=range]')).to_have_value('67')
+    frame.get_by_role('button',name='Effets partagés').click()
+    frame.get_by_role('button',name='Ambiance',exact=True).click()
+    frame.get_by_role('button',name='Utiliser cet effet · Sirène abyssale').click()
+    expect(frame.locator('#art-makeup-editor legend')).to_have_text('Sirène abyssale')
+    frame.locator('#art-makeup-editor input[type=color]').first.fill('#62bad9')
+    page.wait_for_function('''() => {
+      const canvas = document.createElement('canvas');
+      canvas.width=240; canvas.height=180;
+      const ctx = canvas.getContext('2d');
+      window.cameraMakeup?.paint(ctx,document.querySelector('video'),0,0,240,180);
+      return ctx.getImageData(0,0,240,180).data.some((value,index)=>index%4===3&&value>0);
+    }''')
+    frame.get_by_role('button',name='Appliquer',exact=True).click()
+    frame.get_by_role('button',name='Favoris',exact=True).click()
+    expect(frame.get_by_role('button',name='Sirène abyssale',exact=True)).to_be_visible()
+    assert saved[0]['id']=='sireneAbyssale' and saved[0]['colors'][0]=='#62bad9',saved[0]
     assert not errors,errors
     browser.close()
-print('Chromium mobile : huit vignettes, six catégories, retouche, composition caméra et favoris validés.')
+print('Chromium mobile : seize vignettes, six catégories, retouche, composition caméra et favoris validés.')
