@@ -30,23 +30,21 @@ def remote_script(script):
         lambda a:a+'\n      masks.setStream('+a.split('=')[1].rstrip(';')+');')
     local=once(local,'      preview.srcObject=null;','      masks.setStream(null);\n      preview.srcObject=null;')
     # Place after existing optics controls and before status; retain the original arrangement.
-    panel_appends=list(re.finditer(r'(?m)^    panel\.append\([^;\n]*\boptics\.toolbar[^;\n]*\bstatus\);$',local))
-    if len(panel_appends)!=1:raise ValueError('Disposition du panneau caméra Studio non reconnue.')
-    anchor=panel_appends[0][0]
-    local=once(local,anchor,anchor.replace('status);','masks.root,status);'))
-    # A newer Studio may have a recorder. Require an understood recorder anchor rather than
-    # silently capture the raw track, or allow the camera local-preview-only archival version.
-    if 'MediaRecorder' in original_local:
-        recorders=re.findall(r'\b([A-Za-z_$][\w$]*)\s*=\s*new MediaRecorder\(',original_local)
-        if len(recorders)!=1:raise ValueError('Variable de l’enregistreur Studio non reconnue.')
-        recorder=recorders[0]
-        header=original_local[:original_local.index('    function close(')]
-        if not re.search(r'\b(?:let|var)\b[^;\n]*\b'+re.escape(recorder)+r'\b',header):
-            raise ValueError('Durée de vie de l’enregistreur Studio non reconnue.')
-        local=once(local,"typeof recorder!=='undefined'&&recorder?.state==='recording'",recorder+"?.state==='recording'")
-        local=choose(local,['new MediaRecorder(stream,','new MediaRecorder(stream)'],
-            lambda a:a.replace('MediaRecorder(stream','MediaRecorder(masks.recordStream(stream)'))
-    elif re.search(r'\b(recording|recorder|enregistrer)\b',original_local,re.I):
+    panel_appenders=['panel.append(title,toggle,frame,optics.toolbar,status);',
+                     'panel.append(title,controls,frame,optics.toolbar,status,download);']
+    local=choose(local,panel_appenders,lambda a:a.replace('optics.toolbar,status','optics.toolbar,masks.root,status'))
+    if 'new MediaRecorder(new MediaStream(tracks))' in original_local:
+        if 'let micStream,micVersion=0,recorder,downloadUrl;' not in original_local:
+            raise ValueError("Enregistreur Studio non reconnu.")
+        # The current Studio records a composite of the local video and an independent mic.
+        local=once(local,"typeof recorder!=='undefined'&&recorder?.state==='recording'","recorder")
+        local=once(local,"      const tracks=[...(stream?.getVideoTracks()??[]),...(micStream?.getAudioTracks()??[])].filter(track=>track.readyState==='live');",
+          """      let videoTracks=[];
+      try{if(stream)videoTracks=masks.recordStream(stream).getVideoTracks();}
+      catch(error){status.textContent=error.message;return;}
+      const tracks=[...videoTracks,...(micStream?.getAudioTracks()??[])].filter(track=>track.readyState==='live');""")
+        local=once(local,'      toggle.hidden=suspended;', '      toggle.hidden=suspended;\n      masks.root.hidden=suspended||started;')
+    elif re.search(r'\b(MediaRecorder|recording|recorder|enregistrer)\b',original_local,re.I):
         raise ValueError('Enregistreur Studio non reconnu.')
     script=script[:start]+(ROOT/'multicamera.js').read_text()+'\n'+local+script[end:]
     # Second camera (or any device linked by Studio): direct LiveKit publication.
