@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
+import {animalPresets} from '../apercu/animal-masks.mjs';
 import {artisticRoutes,beginUsage,endUsage,configureRate,recordConfirmedRevenue,recordConfirmedReversal,validateRecipe} from './artistique-api.mjs';
 const sqlite=new DatabaseSync(':memory:');
 sqlite.exec(readFileSync(new URL('./001_maquillage_artistique.sql',import.meta.url),'utf8'));
@@ -57,5 +58,17 @@ const video=await beginUsage(db,{contentId:'video-1',type:'video',publisherId:'o
 const videoRevenue=await recordConfirmedRevenue(db,{eventId:'video-event',usageId:video,eligibleCents:2000,eventAt:at+1000,confirmedBasis:'net_confirmed'});
 assert.equal(videoRevenue.status,'awaiting_policy');
 assert.equal((await api('/revenus','POST','author',{eligibleCents:10000})).status,404);
-console.log('PASS : validation, identité serveur, CSRF, publication/modération, attribution photo/vidéo/direct, absence de taux par défaut, idempotence, confidentialité et remboursements.');
+// Extension animaux : toutes les recettes de la nouvelle famille sont autorisées,
+// et une variante soumise par un créateur suit exactement le même protocole.
+assert.equal(animalPresets.length,32);
+for(const p of animalPresets)assert.equal(validateRecipe({id:p.id,colors:p.colors,intensity:72}).id,p.id);
+assert.throws(()=>validateRecipe({...recipe,id:'animal-inconnu'}));
+const animal=animalPresets.find(x=>x.id==='animal-rooster');
+const animalResponse=await api('/soumissions','POST','author',{name:'Coq tropical test',settings:{id:animal.id,colors:animal.colors,intensity:72}});
+assert.equal(animalResponse.status,201);
+assert.equal(animalResponse.body.status,'approved');
+const animalEntry=(await api('/catalogue')).body.looks.find(x=>x.id===animalResponse.body.id);
+assert.equal(animalEntry.settings.id,'animal-rooster');
+assert.equal(animalEntry.settings.intensity,72);
+console.log('PASS : 32 masques animaux, validation, identité serveur, CSRF, publication/modération, attribution photo/vidéo/direct, absence de taux par défaut, idempotence, confidentialité et remboursements.');
 sqlite.close();
