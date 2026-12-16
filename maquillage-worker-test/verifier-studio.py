@@ -55,9 +55,9 @@ with sync_playwright() as p:
     page.goto('https://fixture.test/')
     frame=page.frame_locator('iframe')
     frame.get_by_role('button',name='Effets partagés').click()
-    expect(frame.locator('#favorites-list button')).to_have_count(16)
-    expect(frame.locator('#favorites-list canvas')).to_have_count(16)
-    for category, count in [('Apparence',4),('Musique',2),('Amusant',1),('Ambiance',4),('Fêtes',3),('Jeux',2)]:
+    expect(frame.locator('#favorites-list button')).to_have_count(34)
+    expect(frame.locator('#favorites-list canvas')).to_have_count(34)
+    for category, count in [('Apparence',4),('Musique',2),('Amusant',1),('Ambiance',4),('Fêtes',3),('Jeux',2),('Lunettes',18)]:
         frame.get_by_role('button',name=category,exact=True).click()
         expect(frame.locator('#favorites-list button')).to_have_count(count)
     frame.get_by_role('button',name='Musique',exact=True).click()
@@ -98,6 +98,29 @@ with sync_playwright() as p:
     frame.get_by_role('button',name='Favoris',exact=True).click()
     expect(frame.get_by_role('button',name='Sirène abyssale',exact=True)).to_be_visible()
     assert saved[0]['id']=='sireneAbyssale' and saved[0]['colors'][0]=='#62bad9',saved[0]
+    frame.get_by_role('button',name='Effets partagés').click()
+    frame.get_by_role('button',name='Lunettes',exact=True).click()
+    thumbnails = frame.locator('#favorites-list canvas').evaluate_all('(items) => items.map(item => item.toDataURL())')
+    assert len(thumbnails) == len(set(thumbnails)) == 18
+    frame.get_by_role('button',name='Utiliser cet effet · Visière à strass').click()
+    for label in ['Monture','Verres','Reflets']:
+        expect(frame.get_by_label(label,exact=True)).to_be_visible()
+    frame.get_by_label('Verres',exact=True).fill('#a82276')
+    frame.locator('#art-makeup-editor input[type=range]').evaluate(
+        "(input) => { input.value='72'; input.dispatchEvent(new Event('input', {bubbles:true})); }")
+    page.wait_for_function('''() => {
+      const video=document.querySelector('video');
+      const canvas=document.createElement('canvas');
+      canvas.width=240;
+      canvas.height=180;
+      const ctx=canvas.getContext('2d');
+      window.cameraMakeup?.paint(ctx,video,0,0,240,180);
+      return ctx.getImageData(120,82,1,1).data[3] > 100;
+    }''')
+    frame.get_by_role('button',name='Appliquer',exact=True).click()
+    frame.get_by_role('button',name='Favoris',exact=True).click()
+    expect(frame.get_by_role('button',name='Visière à strass',exact=True)).to_be_visible()
+    assert saved[0]['id']=='visiereStrass' and saved[0]['colors'][1]=='#a82276' and saved[0]['intensity']==72,saved[0]
     assert not errors,errors
     browser.close()
-print('Chromium mobile : seize vignettes, six catégories, retouche, composition caméra et favoris validés.')
+print('Chromium mobile : 34 vignettes dont 18 lunettes distinctes, sept catégories, retouche, composition caméra et favoris validés.')
