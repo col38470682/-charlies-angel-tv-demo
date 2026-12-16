@@ -18,3 +18,6 @@ Statut : **aperçu privé à valider**, pas de fusion ni d'archivage GitHub Char
 6. Intégrer avec les menus déjà en place, sans régression sur les 22 looks classiques, les contrôles photo/vidéo, le direct, la désactivation des effets et les rôles du Studio.
 
 Décisions restant ouvertes : assiette admissible, pourcentage par type de contenu, usage de plusieurs looks, durée minimale ou prorata d'un look en direct, seuil de retrait et traitement des remboursements. Pas de paiements réels effectués dans l'aperçu.
+
+## Extension de l’étape 2 : masques animaux (archivage autorisé)
+32 modèles Canvas originaux sont intégrés au catalogue séparé. Les yeux sont découpés pour préserver les regards ; les masques utilisent le calcul de position, orientation et échelle depuis les points faciaux. Les variantes personnalisées utilisent les mêmes fonctions de soumission et attribution simulée. Le suivi est vérifié avec points fictifs, pas encore avec la caméra iPhone. La liste serveur des modèles autorisés inclut les 32 identifiants et réutilise les mêmes vérifications et hooks de commission. Raccordement au Worker de test et essais de composition Photo/Vidéo/Direct restant à réaliser. Ne pas activer la rémunération réelle.
