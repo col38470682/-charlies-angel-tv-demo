@@ -1,3 +1,5 @@
+import { eyewearModels, eyewearById, paintEyewear, path, spot, star } from './montures.mjs';
+
 const model = (id, name, category, colors) => Object.freeze({
   id, name, category, colors: Object.freeze(colors),
 });
@@ -19,6 +21,7 @@ export const effects = Object.freeze([
   model('emeraudeMiroir', 'Émeraude miroir', 'Ambiance', ['#157571', '#8ee2d4', '#14232b']),
   model('rougeSatin', 'Rouge satin', 'Apparence', ['#be164d', '#ad6d51', '#2b1723']),
   model('lueurPeche', 'Lueur pêche', 'Apparence', ['#db7463', '#ffcfaa', '#793c38']),
+  ...eyewearModels.map(({id, name, palette}) => model(id, name, 'Lunettes', palette)),
 ]);
 const byId = new Map(effects.map(effect => [effect.id, effect]));
 
@@ -34,47 +37,6 @@ export function effectSettings(id, { intensity = 100, colors } = {}) {
 const oval = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365,
   379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127,
   162, 21, 54, 103, 67, 109];
-
-function path(ctx, points, fill, stroke, width = 1) {
-  ctx.beginPath();
-  ctx.moveTo(...points[0]);
-  for (const point of points.slice(1)) ctx.lineTo(...point);
-  if (fill) {
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
-}
-
-function spot(ctx, x, y, rx, ry, color, blur = false) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(rx, ry);
-  const paint = blur ? ctx.createRadialGradient(0, 0, .12, 0, 0, 1) : color;
-  if (blur) {
-    paint.addColorStop(0, color);
-    paint.addColorStop(1, color + '00');
-  }
-  ctx.fillStyle = paint;
-  ctx.beginPath();
-  ctx.arc(0, 0, 1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function star(ctx, x, y, radius, color) {
-  const points = Array.from({ length: 8 }, (_, i) => {
-    const angle = Math.PI * i / 4;
-    const reach = radius * (i % 2 ? .27 : 1);
-    return [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach];
-  });
-  path(ctx, points, color);
-}
 
 function wing(ctx, x, y, scale, color) {
   ctx.save();
@@ -307,6 +269,14 @@ export function paintMakeup(ctx, landmarks, viewport, settings) {
     const p = landmarks[i];
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
     points[i] = [x + p.x * width, y + p.y * height];
+  }
+  const descriptor = eyewearById.get(active.id);
+  if (descriptor) {
+    const nose = landmarks[168];
+    const bridge = nose && Number.isFinite(nose.x) && Number.isFinite(nose.y)
+      ? [x + nose.x * width, y + nose.y * height] : null;
+    return paintEyewear(ctx, [points[33],points[133],points[362],points[263]],
+      descriptor, active.colors, active.intensity, bridge);
   }
   const eyes = [[133, 33], [362, 263]].map(([inside, outside], side) => {
     const origin = points[inside];
