@@ -8,7 +8,7 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 MODULE = 'cloudflare-entry.js'
-BASE_SHA = '135357c15446b717e36c303fff9ce84c9bec05b5e18c0d322f2c584986586d16'
+BASE_SHA = '7b8f3c852c8eb6070594c4e5e6c7502b924c1b42c03a2d7b7f562515413d07e3'
 
 
 RENDERER_START = 'const artisticMakeup = (() => {\n'
@@ -40,19 +40,40 @@ def replace_once(source, old, new):
 
 def update_catalog(html, renderer):
     html = update_renderer(html, renderer)
-    html = replace_once(html, "['ambiance','Ambiance'],['ia','IA']",
-                        "['ambiance','Ambiance'],['lunettes','Lunettes'],['ia','IA']")
-    html = replace_once(html, "Ambiance:'ambiance', Fêtes:'fetes', Jeux:'jeux'",
-                        "Ambiance:'ambiance', Fêtes:'fetes', Jeux:'jeux', Lunettes:'lunettes'")
-    html = replace_once(html,
-                        "    artTitle.textContent = artisticMakeup.effects.find(effect => effect.id === artisticLook.id).name;",
-                        """    const design = artisticMakeup.effects.find(effect => effect.id === artisticLook.id);
-    artTitle.textContent = design.name;
-    const labels = design.category === 'Lunettes' ? ['Monture', 'Verres', 'Reflets'] : ['Teinte 1', 'Teinte 2', 'Teinte 3'];
-    artColors.forEach((input,index) => {
-      input.parentNode.firstChild.textContent = labels[index] + ' ';
+    html = replace_once(html, 'artEditor.append(artIntensityLabel);', """artIntensity.id = 'art-makeup-intensity';
+artEditor.append(artIntensityLabel);
+const portraitLevels = document.createElement('div');
+portraitLevels.hidden = true;
+const portraitControls = ['Éclat', 'Blush', 'Brillance des lèvres'].map(name => {
+  const label = document.createElement('label');
+  label.textContent = name + ' ';
+  const field = document.createElement('input');
+  field.type = 'range';
+  field.min = 0;
+  field.max = 100;
+  field.setAttribute('aria-label', name);
+  const output = document.createElement('output');
+  label.append(field, output);
+  portraitLevels.append(label);
+  return { field, output };
+});
+artEditor.append(portraitLevels);""")
+    html = replace_once(html, "    const labels = design.category === 'Lunettes' ? ['Monture', 'Verres', 'Reflets'] : ['Teinte 1', 'Teinte 2', 'Teinte 3'];",
+                        """    const portrait = design.id === 'portraitRose';
+    portraitLevels.hidden = !portrait;
+    const labels = portrait ? ['Teinte de l’éclat', 'Couleur du blush', 'Teinte du gloss']
+      : design.category === 'Lunettes' ? ['Monture', 'Verres', 'Reflets'] : ['Teinte 1', 'Teinte 2', 'Teinte 3'];
+    if (portrait) portraitControls.forEach(({field,output}, index) => {
+      field.value = artisticLook.levels[index];
+      output.value = field.value + ' %';
     });""")
-    return html
+    html = replace_once(html, '  artisticMakeup.paintMakeup(ctx, landmarks, {width:144,height:104}, settings);',
+                        """  for (const [index,x,y] of [[50,50,62],[280,94,62],[101,50,57],[330,94,57]]) {
+    landmarks[index] = {x:x/144,y:y/104};
+  }
+  artisticMakeup.paintMakeup(ctx, landmarks, {width:144,height:104}, settings);""")
+    return replace_once(html, '    intensity: artIntensity.valueAsNumber', """    intensity: artIntensity.valueAsNumber,
+    levels: artisticLook.id === 'portraitRose' ? portraitControls.map(({field}) => field.valueAsNumber) : undefined""")
 
 
 def update_literal(source, name, transform):
@@ -87,8 +108,6 @@ def main():
     renderer = bundle_renderer()
     source = update_literal(source, 'makeupCatalogPage', lambda html: update_catalog(html, renderer))
     source = update_literal(source, 'cameraMakeupScript', lambda script: update_renderer(script, renderer))
-    source = replace_once(source, "const makeupEffectCategories=['jeux','fetes','amusant','apparence','musique','ambiance','ia'];",
-                          "const makeupEffectCategories=['jeux','fetes','amusant','apparence','musique','ambiance','lunettes','ia'];")
     args.output.write_text(update_renderer(source, renderer))
 
 
