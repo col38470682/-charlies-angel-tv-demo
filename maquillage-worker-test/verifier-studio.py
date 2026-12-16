@@ -55,15 +55,15 @@ with sync_playwright() as p:
     page.goto('https://fixture.test/')
     frame=page.frame_locator('iframe')
     frame.get_by_role('button',name='Effets partagés').click()
-    expect(frame.locator('#favorites-list button')).to_have_count(34)
-    expect(frame.locator('#favorites-list canvas')).to_have_count(34)
-    for category, count in [('Apparence',4),('Musique',2),('Amusant',1),('Ambiance',4),('Fêtes',3),('Jeux',2),('Lunettes',18)]:
+    expect(frame.locator('#favorites-list button')).to_have_count(35)
+    expect(frame.locator('#favorites-list canvas')).to_have_count(35)
+    for category, count in [('Apparence',5),('Musique',2),('Amusant',1),('Ambiance',4),('Fêtes',3),('Jeux',2),('Lunettes',18)]:
         frame.get_by_role('button',name=category,exact=True).click()
         expect(frame.locator('#favorites-list button')).to_have_count(count)
     frame.get_by_role('button',name='Musique',exact=True).click()
     frame.get_by_role('button',name='Utiliser cet effet · Liner prisme').click()
     expect(frame.locator('#art-makeup-editor legend')).to_have_text('Liner prisme')
-    frame.locator('#art-makeup-editor input[type=range]').evaluate(
+    frame.locator('#art-makeup-intensity').evaluate(
         "(input) => { input.value='67'; input.dispatchEvent(new Event('input', {bubbles:true})); }")
     frame.locator('#art-makeup-editor input[type=color]').first.fill('#123456')
     page.wait_for_function('''() => {
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     assert saved[0]['id']=='prisme' and saved[0]['intensity']==67 and saved[0]['colors'][0]=='#123456', saved[0]
     frame.get_by_role('button',name='Liner prisme',exact=True).click()
     frame.get_by_role('button',name='Appliquer',exact=True).click()
-    expect(frame.locator('#art-makeup-editor input[type=range]')).to_have_value('67')
+    expect(frame.locator('#art-makeup-intensity')).to_have_value('67')
     frame.get_by_role('button',name='Effets partagés').click()
     frame.get_by_role('button',name='Ambiance',exact=True).click()
     frame.get_by_role('button',name='Utiliser cet effet · Sirène abyssale').click()
@@ -106,7 +106,7 @@ with sync_playwright() as p:
     for label in ['Monture','Verres','Reflets']:
         expect(frame.get_by_label(label,exact=True)).to_be_visible()
     frame.get_by_label('Verres',exact=True).fill('#a82276')
-    frame.locator('#art-makeup-editor input[type=range]').evaluate(
+    frame.locator('#art-makeup-intensity').evaluate(
         "(input) => { input.value='72'; input.dispatchEvent(new Event('input', {bubbles:true})); }")
     page.wait_for_function('''() => {
       const video=document.querySelector('video');
@@ -121,6 +121,31 @@ with sync_playwright() as p:
     frame.get_by_role('button',name='Favoris',exact=True).click()
     expect(frame.get_by_role('button',name='Visière à strass',exact=True)).to_be_visible()
     assert saved[0]['id']=='visiereStrass' and saved[0]['colors'][1]=='#a82276' and saved[0]['intensity']==72,saved[0]
+    frame.get_by_role('button',name='Effets partagés').click()
+    frame.get_by_role('button',name='Apparence',exact=True).click()
+    frame.get_by_role('button',name='Utiliser cet effet · Portrait rosé').click()
+    for label, value in [('Éclat',23),('Blush',74),('Brillance des lèvres',36)]:
+        slider = frame.get_by_role('slider',name=label,exact=True)
+        slider.evaluate("(input,value) => { input.value=value; input.dispatchEvent(new Event('input',{bubbles:true})); }",str(value))
+    frame.get_by_role('button',name='Appliquer',exact=True).click()
+    frame.get_by_role('button',name='Favoris',exact=True).click()
+    expect(frame.get_by_role('button',name='Portrait rosé',exact=True)).to_be_visible()
+    assert saved[0]['id']=='portraitRose' and saved[0]['levels']==[23,74,36],saved[0]
+    frame.get_by_role('button',name='Portrait rosé',exact=True).click()
+    frame.get_by_role('button',name='Appliquer',exact=True).click()
+    expect(frame.get_by_role('slider',name='Blush',exact=True)).to_have_value('74')
+    frame.get_by_role('button',name='Effets partagés').click()
+    frame.get_by_role('button',name='Lunettes',exact=True).click()
+    frame.get_by_role('button',name='Utiliser cet effet · Sport miroir').click()
+    page.wait_for_function('''() => {
+      const video=document.querySelector('video');
+      const canvas=document.createElement('canvas');
+      canvas.width=240; canvas.height=180;
+      const ctx=canvas.getContext('2d');
+      window.cameraMakeup?.paint(ctx,video,0,0,240,180);
+      const pixels=ctx.getImageData(143,78,5,5).data;
+      return pixels.filter((alpha,index)=>index%4 === 3 && alpha > 70 && alpha < 235).length > 10;
+    }''')
     assert not errors,errors
     browser.close()
-print('Chromium mobile : 34 vignettes dont 18 lunettes distinctes, sept catégories, retouche, composition caméra et favoris validés.')
+print('Chromium mobile : 35 vignettes, réglages et favoris de Portrait rosé et transparence de Sport miroir validés.')
