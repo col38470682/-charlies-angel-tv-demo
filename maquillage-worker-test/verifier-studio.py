@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import shutil
 import sys
+import subprocess
 from playwright.sync_api import sync_playwright, expect
 
 code = Path(sys.argv[1]).read_text()
@@ -11,6 +12,19 @@ def literal(name):
 
 catalog = literal('makeupCatalogPage')
 camera = literal('cameraMakeupScript')
+presets = re.search(r'const cameraFilters=\{[\s\S]*?\n\};',code)[0]
+filter_function = re.search(r'function cameraFilterEffect\(\)\{[\s\S]*?\n\}',code)[0]
+subprocess.run(['node','--input-type=module'], input=presets + filter_function + '''
+import assert from 'node:assert/strict';
+let cameraFilter='portraitWarm';
+let cameraFilterIntensity=100;
+const cameraAdjustments=[];
+assert.equal(cameraFilterEffect().css,'sepia(0.19) saturate(1.14) brightness(1.04)');
+cameraFilter='monoSoft';
+assert.deepEqual(cameraFilterEffect().effects.map(e=>e.type),['grayscale','sepia','contrast']);
+cameraFilterIntensity=0;
+assert.equal(cameraFilterEffect().css,'none');
+''', text=True,check=True)
 saved = [[['#dcc4af',0]] * 4]
 errors = []
 with sync_playwright() as p:
@@ -38,7 +52,14 @@ with sync_playwright() as p:
       const marks=Array.from({length:478},()=>({x:.5,y:.5}));
       for (const [i,x,y] of [[33,.36,.46],[133,.46,.45],[362,.54,.45],[263,.64,.46]]) marks[i]={x,y};
       export const FaceLandmarker={createFromOptions:async()=>({
-        detectForVideo(){return {faceLandmarks:[marks]};}
+        detectForVideo() {
+          const pose = window.fixturePose;
+          if (pose === 'hidden') return {faceLandmarks:[]};
+          if (pose === 'turned') return {faceLandmarks:[marks.map(({x,y})=>({
+            x:.61+(x-.5)*.8, y:y+(x-.5)*.13,
+          }))]};
+          return {faceLandmarks:[marks]};
+        }
       })};
     '''))
     def favorites(route):
@@ -146,6 +167,26 @@ with sync_playwright() as p:
       const pixels=ctx.getImageData(143,78,5,5).data;
       return pixels.filter((alpha,index)=>index%4 === 3 && alpha > 70 && alpha < 235).length > 10;
     }''')
+    page.evaluate('window.fixturePose = "turned"')
+    page.wait_for_function('''() => {
+      const overlay = document.querySelector('.studio-makeup-overlay');
+      if (!overlay) return false;
+      const {width,height} = overlay;
+      const pixels = overlay.getContext('2d').getImageData(width*.73,height*.43,10,16).data;
+      return pixels.some((value,index)=>index%4===3 && value>100);
+    }''')
+    page.evaluate('window.fixturePose = "hidden"')
+    page.wait_for_function('''() => {
+      const overlay = document.querySelector('.studio-makeup-overlay');
+      return overlay && !overlay.getContext('2d').getImageData(0,0,overlay.width,overlay.height)
+        .data.some((value,index)=>index%4===3 && value>0);
+    }''')
+    page.evaluate('window.fixturePose = undefined')
+    page.wait_for_function('''() => {
+      const overlay = document.querySelector('.studio-makeup-overlay');
+      return overlay && overlay.getContext('2d').getImageData(0,0,overlay.width,overlay.height)
+        .data.some((value,index)=>index%4===3 && value>100);
+    }''')
     assert not errors,errors
     browser.close()
-print('Chromium mobile : 35 vignettes, réglages et favoris de Portrait rosé et transparence de Sport miroir validés.')
+print('Chromium mobile : 35 vignettes, favoris, filtres plein cadre et suivi simulé en rotation, perte et retour du visage validés.')
