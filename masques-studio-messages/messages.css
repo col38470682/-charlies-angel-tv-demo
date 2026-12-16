@@ -3,3 +3,4 @@
 .message-camera-dialog [data-message-animal-toggle]{align-self:center}
 .message-camera-dialog [data-message-animal-panel] .animal-mask-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.6rem,1fr));gap:.38rem}
 .message-camera-dialog [data-message-animal-panel] .animal-mask-thumb{width:100%;max-width:5rem;height:auto}
+.message-camera-dialog .studio-views{position:relative}
