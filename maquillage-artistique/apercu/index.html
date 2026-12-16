@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maquillage artistique · Charlie’s Angel TV</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top"><div class="brand"><span class="mark">CA</span><div><b>Charlie’s Angel TV</b><small>Atelier maquillage artistique</small></div></div><span class="private">TEST PRIVÉ</span></header>
+<main>
+<section class="workspace" aria-label="Aperçu du maquillage">
+<div class="mode-switch" aria-label="Mode de création"><button data-mode="photo" aria-pressed="true">Photo</button><button data-mode="video" aria-pressed="false">Vidéo</button><button data-mode="live" aria-pressed="false">Direct</button></div>
+<div class="stage">
+<canvas id="preview" width="480" height="600" aria-label="Aperçu du visage maquillé"></canvas>
+<div class="stage-top"><span id="source-label">Visage de démonstration</span><button id="compare" class="glass" aria-pressed="false">Avant / après</button></div>
+<div class="stage-bottom"><span id="active-look">Sans effet</span><button id="clear" class="glass">Sans effet</button></div>
+</div>
+<video id="camera" muted playsinline autoplay hidden></video>
+<div class="media-tools"><button id="open-camera">Ouvrir ma caméra</button><label class="btn file-btn">Importer une photo<input id="upload" type="file" accept="image/*" hidden></label><button id="capture" class="primary">Capturer</button></div>
+<p id="camera-status" role="status" class="status"></p>
+<div id="result" class="status" hidden></div>
+</section>
+<section class="controls" aria-label="Atelier">
+<nav class="tabs" aria-label="Sections de l’atelier"><button data-tab="looks" aria-selected="true">Looks</button><button data-tab="create" aria-selected="false">Créer</button><button data-tab="community" aria-selected="false">Communauté</button><button data-tab="earnings" aria-selected="false">Revenus</button></nav>
+<section class="pane" id="looks"><div class="section-heading"><h1>Looks artistiques</h1><button id="start-create" class="quiet">+ Créer un look</button></div><div class="cards" id="looks-list"></div></section>
+<section class="pane" id="create" hidden>
+<div class="section-heading"><h1>Créer mon look</h1><button id="reset-editor" class="quiet">Réinitialiser</button></div>
+<form id="create-form">
+<label>Nom du look<input id="name" required maxlength="60" placeholder="Ex. Aurore tropicale" autocomplete="off"></label>
+<label>Nom du créateur<input id="author" required maxlength="40" value="Créateur test" autocomplete="off"></label>
+<label>Style de départ<select id="template"></select></label>
+<div class="color-fields"><label>Teinte 1<input type="color" id="color1"></label><label>Teinte 2<input type="color" id="color2"></label><label>Teinte 3<input type="color" id="color3"></label></div>
+<label>Intensité <output id="intensity-value">100 %</output><input type="range" id="intensity" min="0" max="100" value="100"></label>
+<p class="small">Une fois appliqué, ton look peut être soumis à une vérification avant de rejoindre le catalogue partagé.</p>
+<div class="action-row"><button type="button" id="apply-custom">Appliquer</button><button class="primary" type="submit">Soumettre et partager</button></div>
+<p id="form-status" class="status" role="status"></p>
+</form>
+</section>
+<section class="pane" id="community" hidden>
+<div class="section-heading"><h1>Looks de la communauté</h1><button id="new-look" class="quiet">+ Créer</button></div>
+<p id="community-status" class="status" role="status"></p>
+<div class="cards" id="community-list"></div>
+<div class="empty" id="community-empty">Aucun look partagé dans cet aperçu. Crée le premier depuis l’atelier.</div>
+<div id="pending-review" hidden><h2>Mes soumissions en attente</h2><div id="pending-list"></div></div>
+</section>
+<section class="pane" id="earnings" hidden>
+<div class="section-heading"><h1>Attribution des revenus</h1><span class="private">SIMULATION</span></div>
+<p class="small">Aucun paiement réel. Le taux final reste à définir et est modifiable pour ce test.</p>
+<form id="revenue-form">
+<label>Look de la communauté utilisé<select id="revenue-look" required></select></label>
+<label>Contenu monétisé<select id="revenue-type"><option value="live">Direct</option><option value="photo">Photo</option><option value="video">Vidéo</option></select></label>
+<div class="money-inputs"><label>Revenu admissible ($)<input id="revenue-amount" type="number" min="0.01" max="1000000" step="0.01" value="100" required></label><label>Taux de test (%)<input id="revenue-rate" type="number" min="0" max="100" step="0.01" placeholder="À définir" required></label></div>
+<div class="estimate"><small>Part estimée de l’auteur du look</small><strong id="estimate">—</strong><span id="beneficiary">Choisis un look partagé.</span></div>
+<button id="simulate" class="primary" type="submit">Simuler une attribution</button>
+<p id="revenue-status" class="status" role="status"></p>
+</form>
+<h2>Historique des simulations</h2><div id="ledger"></div>
+</section>
+</section>
+</main>
+<footer>Démonstration privée · Les créations et simulations restent sur cet appareil. Aucun envoi au serveur de production.</footer>
+<script type="module" src="./main.mjs"></script>
+</body></html>
