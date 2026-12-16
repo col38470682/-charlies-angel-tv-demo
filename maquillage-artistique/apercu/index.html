@@ -22,7 +22,10 @@
 </section>
 <section class="controls" aria-label="Atelier">
 <nav class="tabs" aria-label="Sections de l’atelier"><button data-tab="looks" aria-selected="true">Looks</button><button data-tab="create" aria-selected="false">Créer</button><button data-tab="community" aria-selected="false">Communauté</button><button data-tab="earnings" aria-selected="false">Revenus</button></nav>
-<section class="pane" id="looks"><div class="section-heading"><h1>Looks artistiques</h1><button id="start-create" class="quiet">+ Créer un look</button></div><div class="cards" id="looks-list"></div></section>
+<section class="pane" id="looks"><div class="section-heading"><h1 id="looks-heading">Looks artistiques</h1><button id="start-create" class="quiet">+ Créer un look</button></div>
+<div class="look-family" aria-label="Catégorie de looks"><button id="family-makeup" aria-pressed="true">Maquillage</button><button id="family-animals" aria-pressed="false">Masques animaux <span class="family-count">32</span></button></div>
+<div id="animal-filter" hidden><label for="animal-group">Filtrer les animaux</label><select id="animal-group"><option value="">Tous les animaux</option></select></div>
+<div class="cards" id="looks-list"></div><div class="cards" id="animals-list" hidden></div></section>
 <section class="pane" id="create" hidden>
 <div class="section-heading"><h1>Créer mon look</h1><button id="reset-editor" class="quiet">Réinitialiser</button></div>
 <form id="create-form">
