@@ -16,3 +16,7 @@ Ce dossier rassemble les protocoles de référence. Les liens de l’application
 4. Le **niveau d’identité** et la **validation de l’aide** constituent des contrôles distincts. La collecte reste soumise à l’autorisation du compte et à la validation des preuves requises.
 
 Les groupes de discussion créés dans Messages ont leur propre parcours. Les écrans de règlement décrivent les appels temporaires et leurs conditions. Avant d’activer un dépôt de preuves, fixer les durées de conservation et vérifier les conditions de lancement décrites dans chaque protocole.
+
+## Angel Shield · Sécurité et confidentialité
+
+- [Blocage des comptes, pages et appareils](angel-shield-blocage-appareil.md) — protection étendue, délai de 30 jours, revente et directs de tiers.
