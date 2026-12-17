@@ -1,0 +1,47 @@
+name: Angel Shield test validation
+on:
+  pull_request:
+    paths:
+      - 'worker-test/**'
+      - '.github/workflows/angel-shield-test.yml'
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Request deployment to the test Worker only'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: angel-shield-test
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          for test in worker-test/tests/angel-shield-*.test.py; do python "$test" || exit 1; done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: worker-test
+      - run: node worker/build.mjs
+        working-directory: worker-test
+  deploy-test:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: angel-shield-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prevent incomplete Shield release
+        run: |
+          echo 'Deployment intentionally locked: trusted device registration and SFU enforcement not yet integrated.'
+          exit 1
+      # The next reviewed integration must replace the guard above with
+      # end-to-end security tests and explicit test-environment deployment.
