@@ -283,6 +283,26 @@ const liveAudienceAccess = `(
   )
 )`;
 
+async function liveParticipantFollow(db, account, room, input, time) {
+  const peer = input.participant;
+  if (typeof peer !== 'string' || !peer || peer.length > 128) return json({error:'Participant invalide.'},400);
+  const valid = await db.prepare(`SELECT l.host_id FROM private_lives l
+    WHERE l.room=?1 AND l.started=1 AND l.ended=0 AND l.expires_at>?3
+    AND (l.host_id=?2 OR (EXISTS(SELECT 1 FROM live_invitations i WHERE i.room=l.room AND i.account_id=?2 AND i.revoked=0 AND i.state='joined' AND (i.admission_device IS NULL OR i.admission_until>?3)) AND (l.public_capacity IS NULL OR ${liveAudienceAccess})))
+    AND (l.host_id=?4 OR EXISTS(SELECT 1 FROM live_invitations p WHERE p.room=l.room AND p.account_id=?4 AND p.revoked=0 AND p.state='joined' AND p.stage_seat=1 AND (p.admission_device IS NULL OR p.admission_until>?3)))
+    AND NOT ${contactPairView('blocked_contact_pairs','?2','?4')}`).bind(room,account,time,peer).first();
+  if (!valid) return json({error:'Participant indisponible.'},403);
+  if (input.action === 'participant-follow') {
+    if (peer === account || typeof input.follow !== 'boolean') return json({error:'Action invalide.'},400);
+    await setAccountFollow(db,account,peer,input.follow,{room,time});
+  }
+  const stats = await db.prepare(`SELECT
+    (SELECT count(*) FROM live_participant_follow_events WHERE room=?1 AND followed_id=?3) AS newFollowers,
+    EXISTS(SELECT 1 FROM account_follows WHERE follower_id=?2 AND followed_id=?3) AS following,
+    EXISTS(SELECT 1 FROM account_follow_requests WHERE follower_id=?2 AND followed_id=?3) AS pending`).bind(room,account,peer).first();
+  return json({participant:peer,newFollowers:stats.newFollowers,following:Boolean(stats.following),pending:Boolean(stats.pending),giftCount:null});
+}
+
 async function liveHostCard(db, account, room, action, time, input) {
   const host = db.prepare(`
     SELECT l.host_id, COALESCE(p.name, 'Hôte') AS name, p.bio,
@@ -307,7 +327,7 @@ async function liveHostCard(db, account, room, action, time, input) {
     if (!profile) return json({ error: 'La fiche de l’hôte est indisponible.' }, 404);
   }
   if (action === 'host-card-follow') {
-    await setAccountFollow(db, account, profile.host_id, true);
+    await setAccountFollow(db, account, profile.host_id, true, {room,time});
     profile = await host.first();
     if (!profile) return json({ error: 'La fiche de l’hôte est indisponible.' }, 404);
   }
@@ -743,6 +763,9 @@ async function live(request, env, url) {
   const host = input?.role === 'host';
   const room = host ? 'tv-' + crypto.randomUUID().replaceAll('-', '') : input?.room;
   if (typeof room !== 'string' || !liveRoom.test(room)) return json({ error: 'Direct introuvable.' }, 404);
+  if (['participant-follow', 'participant-stats'].includes(input.action)) {
+    return liveParticipantFollow(db, account, room, input, time);
+  }
   if (['host-card', 'host-card-follow', 'host-card-page', 'host-card-update', 'host-card-suggestions'].includes(input.action)) {
     return liveHostCard(db, account, room, input.action, time, input);
   }
@@ -1008,3 +1031,4 @@ async function moderateLive(db, config, account, room, input, time) {
     .bind(room, identity).run();
   return json({ error: remove ? 'Le retour est bloqué. Réessaie pour déconnecter l’invité.' : 'LiveKit n’a pas confirmé le changement de droits.' }, 502);
 }
+

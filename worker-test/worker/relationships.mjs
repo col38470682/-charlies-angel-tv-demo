@@ -9,7 +9,7 @@ function contactPhotoSql(viewer, peer) {
     AND EXISTS(SELECT 1 FROM account_contact_photos photo WHERE photo.account_id=${peer}))`;
 }
 
-async function setAccountFollow(db,viewer,peer,follow) {
+async function setAccountFollow(db,viewer,peer,follow,liveContext=null) {
   if(!follow){
     await db.batch([
       db.prepare('DELETE FROM account_follow_requests WHERE follower_id=? AND followed_id=?').bind(viewer,peer),
@@ -20,6 +20,12 @@ async function setAccountFollow(db,viewer,peer,follow) {
   const allowed=`NOT ${contactPairView('blocked_contact_pairs','?1','?2')}`;
   const privateAccount="EXISTS(SELECT 1 FROM account_privacy WHERE account_id=?2 AND mode='private')";
   await db.batch([
+    ...(liveContext ? [db.prepare(`INSERT INTO live_participant_follow_events (room,follower_id,followed_id,created_at)
+      SELECT ?3,?1,?2,?4 WHERE ${allowed} AND NOT ${privateAccount}
+      AND NOT EXISTS(SELECT 1 FROM account_follows WHERE follower_id=?1 AND followed_id=?2)
+      AND EXISTS(SELECT 1 FROM private_lives l WHERE l.room=?3 AND l.started=1 AND l.ended=0 AND l.expires_at>?4
+        AND (l.host_id=?2 OR EXISTS(SELECT 1 FROM live_invitations i WHERE i.room=l.room AND i.account_id=?2 AND i.stage_seat=1 AND i.revoked=0 AND i.state='joined' AND (i.admission_device IS NULL OR i.admission_until>?4))))
+      ON CONFLICT DO NOTHING`).bind(viewer,peer,liveContext.room,liveContext.time)] : []),
     db.prepare(`INSERT INTO account_follows SELECT ?1,?2 WHERE ${allowed} AND NOT ${privateAccount}
       ON CONFLICT DO NOTHING`).bind(viewer,peer),
     db.prepare(`INSERT INTO account_follow_requests SELECT ?1,?2 WHERE ${allowed} AND ${privateAccount}
@@ -207,3 +213,4 @@ async function contactProfilePhoto(request,db,url) {
     ON CONFLICT(account_id) DO UPDATE SET media_type=excluded.media_type,photo=excluded.photo`).bind(viewer,type,photo).run();
   return json({ok:true});
 }
+
