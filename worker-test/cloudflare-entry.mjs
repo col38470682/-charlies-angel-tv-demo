@@ -1,3 +1,4 @@
+import { bindShieldInstallation } from './angel-shield-installation.mjs';
 import app from './dist/server/index.js';
 
 export default {
@@ -19,12 +20,19 @@ export default {
 
     const headers = new Headers(request.headers);
     for (const name of [...headers.keys()]) {
-      if (name.startsWith('oai-authenticated-user-')) headers.delete(name);
+      if (name.startsWith('oai-authenticated-user-') || name === 'x-angel-shield-installation') headers.delete(name);
     }
     headers.set('oai-authenticated-user-id', accountId);
     headers.set('oai-authenticated-user-email', email);
     headers.set('oai-authenticated-user-provider', 'cloudflare-access');
 
-    return app.fetch(new Request(request, {headers}), env, ctx);
+    const installation = await bindShieldInstallation(request, env, accountId);
+    if (installation.key) headers.set('x-angel-shield-installation', installation.key);
+    const response = await app.fetch(new Request(request, {headers}), env, ctx);
+    if (!installation.cookie) return response;
+    const responseHeaders = new Headers(response.headers);
+    responseHeaders.append('Set-Cookie', installation.cookie);
+    responseHeaders.set('Cache-Control', 'private, no-store');
+    return new Response(response.body, {status: response.status, statusText: response.statusText, headers: responseHeaders});
   }
 };
