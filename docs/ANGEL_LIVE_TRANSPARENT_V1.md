@@ -1,0 +1,2 @@
+# Transparent Live shortcut
+2026-12-17 America/Chicago. Cloudflare test active version 299bed9a; base 6436daca preserved. Append-only visual patch, no database, functional or Angel Shield changes. Remove both button and SVG background; replace white center with transparent hole, retain red waves and animation, dimensions, circular border and click handler. Node syntax/import and fixture tests pass. Real iPhone visual verification pending due to Access blocking dashboard preview. Rollback to 6436daca if necessary.
