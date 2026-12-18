@@ -709,6 +709,50 @@ async function liveCallContacts(db,account,call){
   return contact?[contact]:[];
 }
 
+// Option B: directional, publisher-specific subscription permissions.
+async function liveShieldAllowedIdentities(db, room, publisher, now) {
+  const result = await db.prepare(`
+    SELECT DISTINCT candidate.identity
+    FROM angel_shield_live_identities candidate
+    WHERE candidate.room = ?1
+      AND NOT EXISTS (
+        SELECT 1 FROM angel_shield_live_identities viewer
+        WHERE viewer.room = candidate.room AND viewer.identity = candidate.identity
+          AND (
+            EXISTS (
+              SELECT 1 FROM angel_shield_directional_pairs p
+              WHERE p.shield_live_visible = 0
+                AND (p.blocker_id = ?2 OR
+                  COALESCE((SELECT owner_id FROM account_pages WHERE actor_id=p.blocker_id),p.blocker_id)
+                  = COALESCE((SELECT owner_id FROM account_pages WHERE actor_id=?2),?2))
+                AND p.blocked_id = viewer.account_id
+            ) OR EXISTS (
+              SELECT 1 FROM angel_shield_active_device_restrictions d
+              JOIN direct_message_options o ON o.account_id=d.blocker_id AND o.peer_id=d.original_peer_id
+              WHERE o.shield_live_visible = 0 AND viewer.installation_key <> ''
+                AND d.device_key = viewer.installation_key
+                AND (d.blocker_id = ?2 OR
+                  COALESCE((SELECT owner_id FROM account_pages WHERE actor_id=d.blocker_id),d.blocker_id)
+                  = COALESCE((SELECT owner_id FROM account_pages WHERE actor_id=?2),?2))
+            )
+          )
+      )
+      AND EXISTS (SELECT 1 FROM private_lives l WHERE l.room=?1
+        AND l.ended=0 AND l.expires_at > ?3
+        AND NOT (l.public_capacity IS NULL AND COALESCE(json_type(l.interaction_options,'$.call'),'')='object'))
+    ORDER BY candidate.identity
+  `).bind(room, publisher, now).all();
+  return (result.results || []).map(row => row.identity);
+}
+
+async function liveShieldRegisterIdentity(db, room, identity, account, installation, now) {
+  await db.prepare(`INSERT INTO angel_shield_live_identities
+    (room,identity,account_id,installation_key,registered_at)
+    VALUES (?,?,?,?,?) ON CONFLICT(room,identity,installation_key)
+    DO UPDATE SET registered_at=excluded.registered_at`)
+    .bind(room,identity,account,installation || '',now).run();
+}
+
 async function live(request, env, url) {
   const shield=env.ANGEL_SHIELD_INSTALLATION==='on'?(request.headers.get('x-angel-shield-installation')??''):null;
   const account = request.headers.get('oai-authenticated-user-id');
@@ -761,6 +805,19 @@ async function live(request, env, url) {
   const room = host ? 'tv-' + crypto.randomUUID().replaceAll('-', '') : input?.room;
   if (typeof room !== 'string' || !liveRoom.test(room)) return json({ error: 'Direct introuvable.' }, 404);
   if(!host&&!['audience-leave','decline'].includes(input?.action)&&await liveShieldDenied(db,room,account,shield))return json({error:'Direct introuvable.'},404);
+    if(input?.action==='shield-individual'){
+      if(env.ANGEL_SHIELD_INSTALLATION!=='on'||env.ANGEL_SHIELD_INDIVIDUAL!=='on')
+        return json({error:'Protection individuelle inactive.'},503);
+      const member=await db.prepare(`SELECT 1 FROM angel_shield_live_identities i
+        JOIN private_lives l ON l.room=i.room
+        WHERE i.room=? AND i.account_id=? AND i.installation_key=?
+          AND l.ended=0 AND l.expires_at>?
+          AND NOT (l.public_capacity IS NULL AND COALESCE(json_type(l.interaction_options,'$.call'),'')='object') LIMIT 1`)
+        .bind(room,account,shield||'',Date.now()).first();
+      if(!member)return json({error:'Direct introuvable.'},404);
+      return json({allowedIdentities:await liveShieldAllowedIdentities(db,room,account,Date.now())});
+    }
+
   if (['host-card', 'host-card-follow', 'host-card-page', 'host-card-update', 'host-card-suggestions'].includes(input.action)) {
     return liveHostCard(db, account, room, input.action, time, input);
   }
@@ -944,7 +1001,9 @@ async function live(request, env, url) {
   };
   const studioActive=!host&&!callMode&&Boolean(await db.prepare('SELECT id FROM studios WHERE live=? AND closed=0').bind(room).first());
   if(!host&&await liveShieldDenied(db,room,account,shield))return json({error:'Direct introuvable.'},404);
-  return json({ url: config.url, room, options, hostIdentity, callMode, sessionCall, limits, studioActive, monitor, token: await signLiveToken(config, claims) });
+  if(env.ANGEL_SHIELD_INSTALLATION==='on'&&env.ANGEL_SHIELD_INDIVIDUAL==='on'&&!callMode)
+      await liveShieldRegisterIdentity(db,room,identity,account,shield,Date.now());
+    return json({ url: config.url, room, options, hostIdentity, callMode, sessionCall, limits, studioActive, monitor, token: await signLiveToken(config, claims) });
 }
 
 
