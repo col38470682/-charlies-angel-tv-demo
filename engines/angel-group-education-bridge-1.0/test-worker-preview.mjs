@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+const path=process.env.ANGEL_CANDIDATE;
+if(!path)throw Error('Set ANGEL_CANDIDATE to the composed Worker file');
+const {default:worker}=await import(path);
+const identity={access:{getIdentity:async()=>({email:'test@example.invalid'})}};
+const forbidden={access:{getIdentity:async()=>null}};
+const origin='https://example.invalid';
+const hit=(path,opt={},ctx=identity)=>worker.fetch(new Request(origin+path,opt),{},ctx);
+test('portal authenticated and private',async()=>{let a=await hit('/education/');assert.equal(a.status,200);assert.match(a.headers.get('cache-control'),/no-store/);let h=await a.text();for(const x of ['Mes groupes','Mes travaux','Mon dossier'])assert.ok(h.includes(x));assert.equal((await hit('/education/',{},forbidden)).status,403)});
+test('client syntactically valid, safe DOM text rendering',async()=>{let r=await hit('/education/app.js');assert.equal(r.status,200);let s=await r.text();new vm.Script(s);assert.ok(s.includes('textContent'));assert.ok(!s.includes('innerHTML'))});
+test('preview API returns no real information; rejects all modifications',async()=>{let r=await hit('/api/education-bridge');assert.equal(r.status,200);let d=await r.json();assert.equal(d.demo,true);assert.equal(d.enrollments.length,0);assert.equal((await hit('/api/education-bridge',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:'{"action":"request-transfer"}'})).status,403);assert.equal((await hit('/api/education-bridge?identite=other')).status,403)});
