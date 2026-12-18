@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const path=require('node:path');
+const patchPath=fs.existsSync(path.join(__dirname,'../patches/angel-live-transparent-v1.js'))?path.join(__dirname,'../patches/angel-live-transparent-v1.js'):path.join(__dirname,'angel-live-transparent-v1.js');
+const patch=fs.readFileSync(patchPath,'utf8');
+const source=fs.readFileSync(process.env.CATV_WORKER_SOURCE,'utf8');
+const icon=source.match(/<svg class="home-live-icon"[^>]*>[\s\S]*?<\/svg>/g);
+assert.equal(icon.length,1);
+const fixture='<html><head></head><body><button id="open-live">'+icon[0]+'</button><button id="unrelated">Live</button></body></html>';
+const context={page:fixture};vm.createContext(context);vm.runInContext(patch,context);
+assert(context.page.includes('background:transparent !important'));
+assert(context.page.includes('r="4.2" fill="none" stroke="#da0035" stroke-width="3.6"'));
+assert(!context.page.includes('r="2.4" fill="#fff"'));
+assert(context.page.includes('live-wave-middle')&&context.page.includes('live-wave-outer'));
+assert(context.page.includes('<button id="unrelated">Live</button>'));
+assert(!/border\s*:|animation\s*:|width\s*:|height\s*:/.test(context.page.match(/<style id="catv-live-transparent-v1">([\s\S]*?)<\/style>/)[1]));
+const once=context.page;vm.runInContext(patch,context);assert.equal(context.page,once);
+console.log('PASS: transparent backgrounds, red hollow center, unchanged waves and outer ring rules, unrelated controls untouched, idempotence');
