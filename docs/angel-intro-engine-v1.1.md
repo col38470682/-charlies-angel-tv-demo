@@ -9,3 +9,9 @@ Branche isolée de la branche Angel Shield. Module archivé et testé localement
 
 Vérification locale: `cd worker-test && node --test worker/tests/angel-intro.test.mjs`.
 Build usuel: `npm ci && node worker/build.mjs` depuis worker-test. Activation effectuée dans le fichier existant worker/build.mjs : ajout de l'import `import { injectAngelIntro } from './angel-intro-build.mjs';` et encapsulation de la lecture de `web/index.html` par `injectAngelIntro(...)`, avant les remplacements déjà existants. Aucune modification de web/index.html nécessaire. Les deux changements du fichier de compilation sont archivés sur cette branche uniquement. Le build Cloudflare complet et la recette sur téléphone restent à exécuter sur la branche de livraison avant fusion/déploiement.
+
+## Déploiement du Worker de test — 17 décembre 2026
+
+- Worker : `charlies-angel-tv-test`, version active précédente `386ad526`, nouvelle version active `942cf533` (Cloudflare « Version saved »).
+- Déploiement réalisé à partir du code réellement actif : préfixe original conservé à l'identique, ajout du module de présentation compilé uniquement. Syntaxe Node vérifiée; quatre tests locaux réussis. Aucun changement aux bindings, secrets, D1, routes, branche main ou Angel Shield.
+- Vérification sur iPhone à effectuer par le propriétaire : l'accès direct à l'application depuis le navigateur distant est protégé par Cloudflare Access.
