@@ -1,4 +1,5 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { injectAngelIntro } from './angel-intro-build.mjs';
 const starterTracks = JSON.parse(readFileSync('worker/starter-audio/catalog.json', 'utf8')).map(({file, ...track}) => ({
   ...track,
   audio: readFileSync('worker/starter-audio/' + file).toString('base64')
@@ -6,7 +7,7 @@ const starterTracks = JSON.parse(readFileSync('worker/starter-audio/catalog.json
 const releases = JSON.parse(readFileSync('worker/releases.json', 'utf8'));
 const signupSources = JSON.parse(readFileSync('worker/signup-sources.json', 'utf8'));
 const languagePacks = JSON.parse(readFileSync('worker/language-packs.json', 'utf8'));
-const page = readFileSync('web/index.html', 'utf8').replace('/*__SIGNUP_SOURCES__*/[]', () => JSON.stringify(signupSources)).replace('/*__BASE_LANGUAGE_TEXT__*/{}', () =>
+const page = injectAngelIntro(readFileSync('web/index.html', 'utf8')).replace('/*__SIGNUP_SOURCES__*/[]', () => JSON.stringify(signupSources)).replace('/*__BASE_LANGUAGE_TEXT__*/{}', () =>
   JSON.stringify({fr: languagePacks.fr, en: languagePacks.en}));
 const layoutTokens = page.match(/<style id="tv-layout-tokens">[\s\S]*?<\/style>/)?.[0];
 if (!layoutTokens) throw new Error('Les dimensions communes de Charlie’s Angel TV sont introuvables.');
