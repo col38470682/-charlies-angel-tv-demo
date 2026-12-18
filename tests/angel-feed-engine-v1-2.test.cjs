@@ -1,0 +1,116 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{DatabaseSync}=require('node:sqlite');
+const base=process.env.CATV_WORKER_SOURCE?fs.readFileSync(process.env.CATV_WORKER_SOURCE,'utf8'):fs.readFileSync('worker-test/worker/publications.mjs','utf8')+'\n'+fs.readFileSync('worker-test/worker/relationships.mjs','utf8');
+const patchDir=fs.existsSync(__dirname+'/../patches/angel-feed-engine-v1.js')?__dirname+'/../patches':__dirname;
+const v1=fs.readFileSync(patchDir+'/angel-feed-engine-v1.js','utf8');
+const v11=fs.readFileSync(patchDir+'/angel-feed-engine-v1-1.js','utf8');
+const patch=fs.readFileSync(patchDir+'/angel-feed-engine-v1-2.js','utf8');
+const migration=fs.existsSync(__dirname+'/../migrations/angel-feed-engagement-v1-2.sql')?__dirname+'/../migrations/angel-feed-engagement-v1-2.sql':__dirname+'/angel-feed-engagement-v1-2.sql';
+const db=new DatabaseSync(':memory:');
+db.exec(`
+CREATE TABLE publications(id TEXT PRIMARY KEY,account_id TEXT,media_type TEXT,caption TEXT,created_at INTEGER,gifts_shared INTEGER,allow_repost INTEGER,allow_library_save INTEGER,starter_sound_id TEXT,sound_source_id TEXT);
+CREATE TABLE publication_privacy(post_id TEXT,audience TEXT,comments TEXT,comment_audience TEXT);
+CREATE TABLE account_privacy(account_id TEXT,mode TEXT);
+CREATE TABLE profiles(account_id TEXT,name TEXT);
+CREATE TABLE contact_discovery(account_id TEXT,pseudonym TEXT,private INTEGER);
+CREATE TABLE account_follows(follower_id TEXT,followed_id TEXT);
+CREATE TABLE account_interests(account_id TEXT,interests TEXT);
+INSERT INTO account_interests VALUES ('a','["music"]');
+CREATE TABLE account_pages(actor_id TEXT,owner_id TEXT);
+CREATE TABLE direct_message_options(account_id TEXT,peer_id TEXT,blocked INTEGER);
+CREATE VIEW blocked_contact_pairs AS SELECT account_id viewer_id,peer_id FROM direct_message_options WHERE blocked=1 UNION SELECT peer_id,account_id FROM direct_message_options WHERE blocked=1;
+CREATE TABLE publication_reactions(post_id TEXT,account_id TEXT,kind TEXT);
+CREATE TABLE publication_all_shares(post_id TEXT);
+CREATE TABLE angel_shield_active_device_restrictions(blocker_id TEXT,device_key TEXT,expires_at INTEGER);
+INSERT INTO profiles VALUES ('b','Béatrice'),('c','Carla'),('d','Daniel');
+INSERT INTO account_pages VALUES ('bp','b'),('ap','a');
+INSERT INTO account_follows VALUES ('a','b'),('a','privatefriend'),('reverse','a'),('ap','b');
+INSERT INTO account_privacy VALUES ('privatefriend','private'),('privateunknown','private');
+INSERT INTO direct_message_options VALUES ('a','d',1),('blocked','a',1);
+`);
+db.exec(fs.readFileSync(migration,'utf8'));db.exec(fs.readFileSync(migration,'utf8'));
+let n=0;const id=()=>('00000000-0000-4000-8000-'+String(++n).padStart(12,'0'));
+const add=(account,caption,audience='public',ts=Date.now())=>{
+ const p=id();db.prepare('INSERT INTO publications VALUES (?,?,?,?,?,0,1,1,NULL,NULL)').run(p,account,'video/mp4',caption,ts);
+ db.prepare('INSERT INTO publication_privacy VALUES (?,?,?,?)').run(p,audience,'public','everyone');return p;
+};
+const pub=add('b','art musique #music'),other=add('c','sport'),own=add('a','own','only_me'),secret=add('b','secret','only_me'),followers=add('b','followers','followers'),notFollow=add('c','notfollow','followers'),reverse=add('reverse','reverse','following'),priv=add('privatefriend','private authorized'),privUnknown=add('privateunknown','private unauthorized'),blocked=add('d','blocked'),blockedReverse=add('blocked','blocked reverse'),linked=add('bp','linked');
+db.prepare('INSERT INTO publication_reactions VALUES (?,?,?)').run(pub,'a','like');db.prepare('INSERT INTO publication_all_shares VALUES (?)').run(pub);
+const extract=name=>{const i=base.indexOf('function '+name+'(');if(i<0)throw Error(name+' missing');const end=base.indexOf('\n}',i);return base.slice(i,end+2)};
+const visibility=extract('publicationVisibilitySql'),pair=extract('contactPairView');
+const context={TextDecoder,page:'<html><head></head><body></body></html>',publications:async()=>({legacy:true}),json:(body,status=200)=>({body,status}),publicationId:/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,publicationAudienceSql:"COALESCE(pp.audience, CASE WHEN p.gifts_shared THEN 'public' ELSE 'only_me' END)",bindShieldInstallation:()=>{}};
+vm.createContext(context);vm.runInContext(pair+'\n'+visibility+'\n'+v1+'\n'+v11+'\n'+patch,context);
+const once=context.page;vm.runInContext(patch,context);assert.equal(once,context.page);
+assert.equal((once.match(/function browserFeed\(/g)||[]).length,1);assert(once.includes('catv-angel-feed-engine-v1-2'));
+const script=once.match(/<script>([\s\S]*)<\/script>/)[1];new vm.Script(script);
+const prepare=sql=>({bind(...args){
+ const stmt=db.prepare(sql),params={};
+ for(let i=0;i<args.length;i++)if(new RegExp('\\?'+(i+1)+'(?![0-9])').test(sql))params['?'+(i+1)]=args[i];
+ return {async all(){return {results:stmt.all(params)}},async first(){return stmt.get(params)},async run(){return {meta:{changes:Number(stmt.run(params).changes)}}}};
+}});
+const env={DB:{prepare,async batch(stmts){db.exec('BEGIN');try{const r=[];for(const s of stmts)r.push(await s.run());db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}}};
+const req=(params,viewer='a',cfg={},method='GET',headers={},body)=>{const url=new URL('https://test.invalid/api/publications?'+params);return context.publications(new Request(url,{method,headers:body?{'content-type':'application/json',...headers}:headers,...(body?{body:JSON.stringify(body)}:{})}),{...env,...cfg},url,viewer)};
+const watch=(body,viewer='a',cfg={},headers={})=>req('angel-feed=watch',viewer,cfg,'POST',headers,body);
+const sample=(post_id,delta_ms=1000,duration_ms=1000,coverage_ms=1000,ended=true)=>({action:'sample',post_id,delta_ms,duration_ms,coverage_ms,ended});
+const consent=(viewer,enabled=true)=>watch({action:'consent',enabled},viewer);
+(async()=>{
+ const got=await req('angel-feed=all&limit=24');assert.equal(got.status,200);const ids=got.body.posts.map(p=>p.id);
+ for(const p of [pub,other,own,followers,reverse,priv,linked])assert(ids.includes(p),'missing '+p);
+ for(const p of [secret,notFollow,privUnknown,blocked,blockedReverse])assert(!ids.includes(p),'leaked '+p);
+ assert.equal(got.body.posts.find(p=>p.id===pub).author,'Béatrice');assert.equal(got.body.posts.find(p=>p.id===pub).feedLiked,true);assert.equal(got.body.posts.find(p=>p.id===own).owner,true);
+ assert(!got.body.posts.some(p=>['account_id','internal_author','internal_root','author_position','affinity_score'].some(k=>k in p)));assert.equal((await req('angel-feed=following')).body.posts.length,3);
+ assert.equal((await req('angel-feed=all&sort=relevance')).body.posts[0].id,pub);
+ const explore=(await req('angel-feed=explore&limit=24')).body.posts.map(p=>p.id);for(const p of [own,followers,reverse,priv])assert(!explore.includes(p));
+ assert.equal((await req('angel-feed=explore&q=musique')).body.posts[0].id,pub);
+ assert.equal((await req('angel-feed=explore&sort=popular')).body.posts[0].id,pub);
+ let cursor=null;const seen=[];do{const page=await req('angel-feed=all&limit=2'+(cursor?'&before='+encodeURIComponent(cursor):''));seen.push(...page.body.posts.map(p=>p.id));cursor=page.body.next}while(cursor);assert.equal(seen.length,ids.length);assert.equal(new Set(seen).size,seen.length);
+ const flood=Array.from({length:12},()=>add('b','flood #music')); const newcomer=add('new','fresh #music');
+ const diverse=(await req('angel-feed=all&sort=relevance&limit=12')).body.posts.map(p=>p.id);
+ assert(diverse.includes(newcomer),'new creator excluded');assert(diverse.filter(p=>flood.includes(p)).length<10,'creator flooding');
+ const chronological=(await req('angel-feed=following&sort=recent&limit=24')).body.posts;
+ assert(chronological.every((p,i)=>!i||p.created_at<=chronological[i-1].created_at));
+ // Opt-in, eligible public videos only; reject malformed, spoofed and blocked data.
+ assert.equal((await req('angel-feed=watch')).body.enabled,false);
+ assert.equal((await watch(sample(pub))).status,403);
+ assert.equal((await consent('a')).body.enabled,true);
+ assert.equal((await watch(sample(pub))).body.accepted,true);
+ assert.equal(db.prepare('SELECT completed FROM angel_feed_watch_signals WHERE viewer_id=? AND post_id=?').get('a',pub).completed,1);
+ for(const p of [own,secret,followers,priv,privUnknown,blocked,blockedReverse])assert.equal((await watch(sample(p))).body.accepted,false);
+ assert.equal((await watch(sample(pub,99999))).status,400);
+ assert.equal((await watch(sample(pub),'a',{}, {origin:'https://forged.invalid'})).status,403);
+ assert.equal((await watch(sample(pub),null)).status,401);
+ const self=add('ap','same owner');assert.equal((await watch(sample(self))).body.accepted,false);
+ // Completion requires both coverage and credited viewing; seeks don't qualify.
+ assert.equal((await watch(sample(other,1000,5000,5000,true))).body.accepted,true);
+ assert.equal(db.prepare('SELECT completed FROM angel_feed_watch_signals WHERE viewer_id=? AND post_id=?').get('a',other).completed,0);
+ db.prepare('UPDATE angel_feed_watch_signals SET updated_at=? WHERE viewer_id=? AND post_id=?').run(Date.now()-5000,'a',other);
+ assert.equal((await watch(sample(other,4000,5000,5000,true))).body.accepted,true);
+ assert.equal(db.prepare('SELECT completed FROM angel_feed_watch_signals WHERE viewer_id=? AND post_id=?').get('a',other).completed,1);
+ // Public trend requires at least three consenting root accounts; share weight remains independent.
+ const trend=add('trend','unrelated trending');
+ for(const v of ['w1','w2']){await consent(v);await watch(sample(trend,10000,10000,10000,true),v)}
+ assert.equal((await req('angel-feed=explore&sort=popular')).body.posts[0].id,pub);
+ await consent('w3');await watch(sample(trend,10000,10000,10000,true),'w3');
+ assert.equal((await req('angel-feed=explore&sort=popular')).body.posts[0].id,trend);
+ // Private and opt-out history is never included, and no raw analytics returned.
+ assert.equal((await consent('w3',false)).body.enabled,false);
+ assert.equal(db.prepare('SELECT count(*) n FROM angel_feed_watch_signals WHERE viewer_id=?').get('w3').n,0);
+ assert.equal((await req('angel-feed=explore&sort=popular')).body.posts[0].id,pub);
+ assert.equal((await req('angel-feed=all')).body.watch_enabled,true);
+ assert(!(await req('angel-feed=all')).body.posts.some(p=>['my_watch','my_complete','total_watch','watch_viewers','viewer_id'].some(k=>k in p)));
+ assert.equal((await consent('a',false)).body.enabled,false);
+ assert.equal(db.prepare('SELECT count(*) n FROM angel_feed_watch_signals WHERE viewer_id=?').get('a').n,0);
+ assert.equal((await watch(sample(pub))).status,403);
+ db.exec("INSERT INTO direct_message_options VALUES ('a','b',1)");const after=(await req('angel-feed=all&limit=24')).body.posts.map(p=>p.id);assert(!after.includes(pub)&&!after.includes(linked)&&!after.includes(followers));
+ assert(!(await req('angel-feed=all&limit=24','ap')).body.posts.some(p=>p.id===linked));
+ assert.equal((await req('angel-feed=all&limit=999')).status,400);assert.equal((await req('angel-feed=all&before=bad')).status,400);assert.equal((await req('angel-feed=all',null)).status,401);assert.equal((await req('angel-feed=all','a',{},'POST')).status,405);assert.equal((await req('legacy=1')).legacy,true);
+ const key='a'.repeat(64);db.prepare('INSERT INTO angel_shield_active_device_restrictions VALUES (?,?,?)').run('c',key,Math.floor(Date.now()/1000)+1000);
+ assert.equal((await req('angel-feed=all','a',{ANGEL_SHIELD_INSTALLATION:'on'})).status,503);
+ const restricted=await req('angel-feed=all','a',{ANGEL_SHIELD_INSTALLATION:'on'},'GET',{'x-angel-shield-installation':key});assert(!restricted.body.posts.some(p=>p.id===other));
+ await consent('a');
+ assert.equal((await watch(sample(other),'a',{ANGEL_SHIELD_INSTALLATION:'on'})).status,503);
+ assert.equal((await watch(sample(other),'a',{ANGEL_SHIELD_INSTALLATION:'on'},{'x-angel-shield-installation':key})).body.accepted,false);
+ // Missing schema preserves 1.1 feed via fallback.
+ db.exec('DROP TABLE angel_feed_watch_signals');
+ assert.equal((await req('angel-feed=all')).status,200);
+ console.log('PASS: consent, opt-out erasure, watch time, completion validation, root ownership, 3-viewer trend, no raw telemetry, schema fallback, new creators, diverse ranking, chronological following, no internal IDs, visibility, private account, audience, blocked pairs both directions, linked pages, authenticated scope, reactions, search, popularity, pagination, invalid inputs, legacy isolation, Shield installation fail-closed; injected script parses and patch idempotent');
+})().catch(e=>{console.error(e);process.exitCode=1});
