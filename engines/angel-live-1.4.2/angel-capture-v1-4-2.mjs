@@ -83,7 +83,7 @@ export function createEgressAdapter({url,key,secret,storage,enabled=false,fetche
     const header=encode({alg:'HS256',typ:'JWT'}),payload=encode({iss:key,nbf:now-5,exp:now+60,video:{roomRecord:true}});
     const signing=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
     const signature=b64url(new Uint8Array(await crypto.subtle.sign('HMAC',signing,new TextEncoder().encode(header+'.'+payload))));
-    const res=await fetcher('https://'+host.host+'/twirp/livekit.Egress/'+method,{method:'POST',headers:{Authorization:'Bearer '+header+'.'+payload+'.'+signature,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});
+    const res=await fetcher('https://'+host.host+'/twirp/livekit.Egress/'+method,{method:'POST',headers:{Authorization:'Bearer '+header+'.'+payload+'.'+signature,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(15000)});
     if(!res.ok)throw Error('Egress '+method+' failed ('+res.status+')');
     return res.json();
   }
