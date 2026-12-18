@@ -1,0 +1,7 @@
+# Angel Shield 1.3 — contrôle d'accès aux lives (branche de test)
+ 
+Le contrôle serveur réutilise les règles directionnelles de 0070 et l'identifiant d'installation de 0071. Lorsque ANGEL_SHIELD_INSTALLATION=on, un spectateur bloqué (compte ou page associée) ne peut pas découvrir ou rejoindre le live du bloqueur ni obtenir un nouveau jeton de diffusion. La restriction d'installation reconnue s'applique pendant les 30 jours prévus, même à un nouveau compte. Les pages du bloqueur sont également prises en compte. Un live tiers reste accessible selon l'option B. Les appels privés restent soumis à leurs règles spécifiques.
+ 
+Le contrôle est ajouté aux chemins de découverte, d'invitations, de résolution des codes, d'activité, de partage, d'admission et d'émission des jetons dans worker/live.mjs. Les opérations de sortie et de refus restent autorisées.
+ 
+Limites : cette étape ne révoque pas les jetons médias déjà délivrés et ne filtre pas les pistes individuelles d'un live tiers. Le Studio et ses autres routes devront être vérifiés séparément. L'installation web n'est pas une identité matérielle : un effacement des cookies peut contourner cette partie. Les tests locaux vérifient la vraie expression SQL et son comportement, pas une intégration complète Cloudflare/LiveKit. Ne pas activer en production avant validation de ces limites, migrations et tests d'intégration. Le flag reste désactivé par défaut.

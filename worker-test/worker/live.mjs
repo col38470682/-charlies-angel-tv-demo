@@ -79,7 +79,16 @@ function liveCapacityFor(format,value,stage){
   return {audienceLimit,stageLimit:Math.min(stage??stageMax,stageMax,audienceLimit??stageMax)};
 }
 
-async function reserveLiveAdmission(db,room,account,device,transfer,time){
+function liveShieldAccessSql(shield,account,installation) {
+  if(shield===null)return '1';
+  return `((l.public_capacity IS NULL AND COALESCE(json_type(l.interaction_options,'$.call'),'')='object') OR l.host_id=${account} OR (NOT EXISTS (SELECT 1 FROM angel_shield_directional_pairs sp WHERE COALESCE((SELECT p.owner_id FROM account_pages p WHERE p.actor_id=sp.blocker_id),sp.blocker_id)=COALESCE((SELECT p.owner_id FROM account_pages p WHERE p.actor_id=l.host_id),l.host_id) AND sp.blocked_id=${account}) AND NOT EXISTS (SELECT 1 FROM angel_shield_active_device_restrictions sr WHERE COALESCE((SELECT p.owner_id FROM account_pages p WHERE p.actor_id=sr.blocker_id),sr.blocker_id)=COALESCE((SELECT p.owner_id FROM account_pages p WHERE p.actor_id=l.host_id),l.host_id) AND sr.device_key=${installation})))`;
+}
+async function liveShieldDenied(db,room,account,shield) {
+  if(shield===null)return false;
+  return Boolean(await db.prepare(`SELECT 1 FROM private_lives l WHERE l.room=?1 AND NOT ${liveShieldAccessSql(shield,'?2','?3')}`).bind(room,account,shield).first());
+}
+
+async function reserveLiveAdmission(db,room,account,device,transfer,time,shield=null){
   if(!publicationId.test(device??''))return json({error:'Session de cet appareil invalide.'},400);
   const tokenUntil=time+60000;
   const seat=await db.prepare(`
@@ -88,18 +97,20 @@ async function reserveLiveAdmission(db,room,account,device,transfer,time){
     WHERE room=?1 AND account_id=?2 AND revoked=0 AND state IN ('accepted','joined')
       AND (admission_until<=?4 OR admission_device=?3 OR ?7=1)
       AND EXISTS (SELECT 1 FROM private_lives l WHERE l.room=?1 AND l.started=1 AND l.ended=0 AND l.expires_at>?4
+        AND ${liveShieldAccessSql(shield,'?2','?8')}
         AND (l.audience_limit IS NULL OR (SELECT count(*) FROM live_invitations seats
           WHERE seats.room=?1 AND seats.account_id<>?2 AND seats.revoked=0 AND seats.admission_until>?4)<l.audience_limit))
     RETURNING account_id
-  `).bind(room,account,device,time,time+liveLease,tokenUntil,Number(transfer===true)).first();
+  `).bind(room,account,device,time,time+liveLease,tokenUntil,Number(transfer===true),...(shield===null?[]:[shield])).first();
   if(seat)return null;
+  if(await liveShieldDenied(db,room,account,shield))return json({error:'Direct introuvable.'},404);
   const current=await db.prepare('SELECT admission_device,admission_until,revoked FROM live_invitations WHERE room=? AND account_id=?')
     .bind(room,account).first();
   if(current&&!current.revoked&&current.admission_until>time&&current.admission_device!==device&&transfer!==true)
     return json({code:'device-active',error:'Ce compte utilise déjà une place sur un autre appareil.'},409);
   return json({code:'audience-full',error:'Toutes les places sont occupées. Réessaie quand une place se libère.'},409);
 }
-async function maintainLiveAdmission(db,room,account,input,time){
+async function maintainLiveAdmission(db,room,account,input,time,shield=null){
   if(!publicationId.test(input.device??''))return json({error:'Session de cet appareil invalide.'},400);
   if(input.action==='audience-leave'){
     await db.prepare(`UPDATE live_invitations SET admission_until=max(?4,admission_token_until),stage_seat=0
@@ -110,25 +121,27 @@ async function maintainLiveAdmission(db,room,account,input,time){
     UPDATE live_invitations SET admission_until=?5
     WHERE room=?1 AND account_id=?2 AND admission_device=?3 AND admission_until>?4 AND revoked=0
       AND EXISTS(SELECT 1 FROM private_lives l WHERE l.room=?1 AND l.started=1 AND l.ended=0 AND l.expires_at>?4
+        AND ${liveShieldAccessSql(shield,'?2','?6')}
         AND NOT ${contactPairView('blocked_contact_pairs','?2','l.host_id')}
         AND (l.public_capacity IS NULL OR ${liveAudienceAccess})
         AND (json_extract(l.interaction_options,'$.call.group') IS NULL OR EXISTS(
           SELECT 1 FROM chat_groups g WHERE g.id=json_extract(l.interaction_options,'$.call.group')
             AND (g.admin_id=?2 OR EXISTS(SELECT 1 FROM group_requests r
               WHERE r.group_id=g.id AND r.account_id=?2 AND r.state='approved')))))
-  `).bind(room,account,input.device,time,time+liveLease).run();
+  `).bind(room,account,input.device,time,time+liveLease,...(shield===null?[]:[shield])).run();
   return result.meta.changes?json({ok:true}):json({error:'Cette place a expiré ou a été transférée.'},409);
 }
 
-async function listLiveInvitations(db, account, now) {
+async function listLiveInvitations(db, account, now, shield=null) {
   const { results: invitations } = await db.prepare(`
     SELECT i.room, i.state, l.started,json_extract(l.interaction_options,'$.call.mode') AS callMode, COALESCE(p.name, 'Hôte') AS host
     FROM live_invitations i JOIN private_lives l ON l.room = i.room
     LEFT JOIN profiles p ON p.account_id = l.host_id
-    WHERE i.account_id = ? AND i.revoked = 0 AND i.state IN ('pending','accepted')
+    WHERE i.account_id = ?1 AND i.revoked = 0 AND i.state IN ('pending','accepted')
       AND NOT ${contactPairView('blocked_contact_pairs','i.account_id','l.host_id')}
-      AND l.public_capacity IS NULL AND l.ended = 0 AND l.expires_at > ?
-    ORDER BY l.expires_at DESC`).bind(account, now).all();
+      AND l.public_capacity IS NULL AND l.ended = 0 AND l.expires_at > ?2
+    AND ${liveShieldAccessSql(shield,'?1','?3')}
+    ORDER BY l.expires_at DESC`).bind(account, now,...(shield===null?[]:[shield])).all();
   return Promise.all(invitations.map(async invite => {
     const { results } = await db.prepare(`
       SELECT COALESCE(p.name, 'Invité') AS name
@@ -600,7 +613,7 @@ async function recordLiveSharing(db,room,account,detail,time){
   `).bind(room,account,detail,time).run();
 }
 
-async function resolveIndividualLiveCode(db,account,input,time){
+async function resolveIndividualLiveCode(db,account,input,time,shield=null){
   if(typeof input.code!=='string'||!publicationId.test(input.code))return json({error:'Invitation indisponible.'},404);
   const invite=await db.prepare(`
     SELECT k.room,k.account_id,i.state FROM live_individual_codes k
@@ -614,10 +627,11 @@ async function resolveIndividualLiveCode(db,account,input,time){
     await recordLiveSharing(db,invite.room,invite.account_id,'individual-other-account',time);
     return json({error:'Invitation indisponible.'},404);
   }
+  if(await liveShieldDenied(db,invite.room,account,shield))return json({error:'Invitation introuvable.'},404);
   return json({room:invite.room,state:invite.state});
 }
 
-async function liveSessionActivity(db,account,input,time){
+async function liveSessionActivity(db,account,input,time,shield=null){
   const {action,category}=input;
   let room=input.room;
   if(action==='session-activity'&&room===undefined){
@@ -629,6 +643,7 @@ async function liveSessionActivity(db,account,input,time){
     room=recent.room;
   }
   if(typeof room!=='string'||!liveRoom.test(room))return json({error:'Séance indisponible.'},404);
+  if(await liveShieldDenied(db,room,account,shield))return json({error:'Séance indisponible.'},404);
   const access=await db.prepare(`
     SELECT l.host_id=?2 AS hosting,(l.ended=1 OR l.expires_at<=?3) AS ended,
       json_extract(l.interaction_options,'$.share') AS share,l.public_capacity
@@ -694,7 +709,52 @@ async function liveCallContacts(db,account,call){
   return contact?[contact]:[];
 }
 
+// Option B: directional, publisher-specific subscription permissions.
+async function liveShieldAllowedIdentities(db, room, publisher, now) {
+  const result = await db.prepare(`
+    SELECT DISTINCT candidate.identity
+    FROM angel_shield_live_identities candidate
+    WHERE candidate.room = ?1
+      AND NOT EXISTS (
+        SELECT 1 FROM angel_shield_live_identities viewer
+        WHERE viewer.room = candidate.room AND viewer.identity = candidate.identity
+          AND (
+            EXISTS (
+              SELECT 1 FROM angel_shield_directional_pairs p
+              WHERE p.shield_live_visible = 0
+                AND (p.blocker_id = ?2 OR
+                  COALESCE((SELECT owner_id FROM account_pages WHERE actor_id=p.blocker_id),p.blocker_id)
+                  = COALESCE((SELECT owner_id FROM account_pages WHERE actor_id=?2),?2))
+                AND p.blocked_id = viewer.account_id
+            ) OR EXISTS (
+              SELECT 1 FROM angel_shield_active_device_restrictions d
+              JOIN direct_message_options o ON o.account_id=d.blocker_id AND o.peer_id=d.original_peer_id
+              WHERE o.shield_live_visible = 0 AND viewer.installation_key <> ''
+                AND d.device_key = viewer.installation_key
+                AND (d.blocker_id = ?2 OR
+                  COALESCE((SELECT owner_id FROM account_pages WHERE actor_id=d.blocker_id),d.blocker_id)
+                  = COALESCE((SELECT owner_id FROM account_pages WHERE actor_id=?2),?2))
+            )
+          )
+      )
+      AND EXISTS (SELECT 1 FROM private_lives l WHERE l.room=?1
+        AND l.ended=0 AND l.expires_at > ?3
+        AND NOT (l.public_capacity IS NULL AND COALESCE(json_type(l.interaction_options,'$.call'),'')='object'))
+    ORDER BY candidate.identity
+  `).bind(room, publisher, now).all();
+  return (result.results || []).map(row => row.identity);
+}
+
+async function liveShieldRegisterIdentity(db, room, identity, account, installation, now) {
+  await db.prepare(`INSERT INTO angel_shield_live_identities
+    (room,identity,account_id,installation_key,registered_at)
+    VALUES (?,?,?,?,?) ON CONFLICT(room,identity,installation_key)
+    DO UPDATE SET registered_at=excluded.registered_at`)
+    .bind(room,identity,account,installation || '',now).run();
+}
+
 async function live(request, env, url) {
+  const shield=env.ANGEL_SHIELD_INSTALLATION==='on'?(request.headers.get('x-angel-shield-installation')??''):null;
   const account = request.headers.get('oai-authenticated-user-id');
   if (!account) return json({ error: 'Connexion requise.' }, 401);
   const { config, issues } = liveConfiguration(env);
@@ -723,26 +783,41 @@ async function live(request, env, url) {
       FROM private_lives l LEFT JOIN profiles p ON p.account_id = l.host_id
       WHERE l.public_capacity IS NOT NULL AND l.started = 1 AND l.ended = 0 AND l.expires_at > ?1 AND l.host_id <> ?2
         AND ${liveAudienceAccess}
+        AND ${liveShieldAccessSql(shield,'?2','?3')}
         AND NOT EXISTS (SELECT 1 FROM live_invitations i WHERE i.room = l.room AND i.account_id = ?2 AND i.revoked = 1)
       ORDER BY l.expires_at DESC LIMIT 50
-    `).bind(time, account).all();
+    `).bind(time, account,...(shield===null?[]:[shield])).all();
     const {results: ownLives}=await db.prepare(`
       SELECT room FROM private_lives WHERE host_id=? AND started=1 AND ended=0 AND expires_at>?
         AND json_extract(interaction_options,'$.call') IS NULL
       ORDER BY expires_at DESC LIMIT 10
     `).bind(account,time).all();
     return json({ available: Boolean(config), issues, setupMessage: config ? '' :
-      'LiveKit TV doit être configuré sur le Worker.', publicLives, ownLives, invitations: await listLiveInvitations(db, account, time) });
+      'LiveKit TV doit être configuré sur le Worker.', publicLives, ownLives, invitations: await listLiveInvitations(db, account, time,shield) });
   }
   if (request.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405);
   if (request.headers.get('origin') !== url.origin) return json({ error: 'Origine refusée.' }, 403);
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return json({ error: 'Format JSON requis.' }, 415);
   const input = await readMessageInput(request);
-  if(input?.action==='session-resolve-individual')return resolveIndividualLiveCode(db,account,input,time);
-  if(['session-activity','session-share','session-individual-code','session-individual-copy'].includes(input?.action))return liveSessionActivity(db,account,input,time);
+  if(input?.action==='session-resolve-individual')return resolveIndividualLiveCode(db,account,input,time,shield);
+  if(['session-activity','session-share','session-individual-code','session-individual-copy'].includes(input?.action))return liveSessionActivity(db,account,input,time,shield);
   const host = input?.role === 'host';
   const room = host ? 'tv-' + crypto.randomUUID().replaceAll('-', '') : input?.room;
   if (typeof room !== 'string' || !liveRoom.test(room)) return json({ error: 'Direct introuvable.' }, 404);
+  if(!host&&!['audience-leave','decline'].includes(input?.action)&&await liveShieldDenied(db,room,account,shield))return json({error:'Direct introuvable.'},404);
+    if(input?.action==='shield-individual'){
+      if(env.ANGEL_SHIELD_INSTALLATION!=='on'||env.ANGEL_SHIELD_INDIVIDUAL!=='on')
+        return json({error:'Protection individuelle inactive.'},503);
+      const member=await db.prepare(`SELECT 1 FROM angel_shield_live_identities i
+        JOIN private_lives l ON l.room=i.room
+        WHERE i.room=? AND i.account_id=? AND i.installation_key=?
+          AND l.ended=0 AND l.expires_at>?
+          AND NOT (l.public_capacity IS NULL AND COALESCE(json_type(l.interaction_options,'$.call'),'')='object') LIMIT 1`)
+        .bind(room,account,shield||'',Date.now()).first();
+      if(!member)return json({error:'Direct introuvable.'},404);
+      return json({allowedIdentities:await liveShieldAllowedIdentities(db,room,account,Date.now())});
+    }
+
   if (['host-card', 'host-card-follow', 'host-card-page', 'host-card-update', 'host-card-suggestions'].includes(input.action)) {
     return liveHostCard(db, account, room, input.action, time, input);
   }
@@ -753,7 +828,7 @@ async function live(request, env, url) {
     return liveInteraction(db, account, room, input, time);
   }
   if (['permissions', 'remove'].includes(input.action)) return moderateLive(db, config, account, room, input, time);
-  if (['audience-renew','audience-leave'].includes(input.action))return maintainLiveAdmission(db,room,account,input,time);
+  if (['audience-renew','audience-leave'].includes(input.action))return maintainLiveAdmission(db,room,account,input,time,shield);
   if (input.action === 'end' || input.action === 'heartbeat') {
     const result = input.action === 'end'
       ? await db.prepare('UPDATE private_lives SET ended = 1 WHERE room = ? AND host_id = ?').bind(room, account).run()
@@ -881,8 +956,9 @@ async function live(request, env, url) {
         WHERE l.room = ?1 AND l.host_id <> ?2 AND l.public_capacity IS NOT NULL
           AND l.started = 1 AND l.ended = 0 AND l.expires_at > ?3 AND ${liveAudienceAccess}
           AND (?4 = 0 OR json_extract(l.interaction_options, '$.share') = 1)
+        AND ${liveShieldAccessSql(shield,'?2','?5')}
         ON CONFLICT(room, account_id) DO NOTHING
-      `).bind(room, account, time, Number(input.shared === true)).run();
+      `).bind(room, account, time, Number(input.shared === true),...(shield===null?[]:[shield])).run();
     }
     const invite = input.role === 'viewer' && await db.prepare(`
       SELECT i.state, l.interaction_options, l.public_capacity, l.host_id,l.audience_limit,l.stage_limit FROM live_invitations i JOIN private_lives l ON l.room = i.room
@@ -890,7 +966,8 @@ async function live(request, env, url) {
         AND l.started = 1 AND l.ended = 0 AND l.expires_at > ?3
         AND NOT ${contactPairView('blocked_contact_pairs','?2','l.host_id')}
         AND (l.public_capacity IS NULL OR ${liveAudienceAccess})
-    `).bind(room, account, time).first();
+      AND ${liveShieldAccessSql(shield,'?2','?4')}
+    `).bind(room, account, time,...(shield===null?[]:[shield])).first();
     options = liveOptions(invite && JSON.parse(invite.interaction_options), invite?.public_capacity != null);
     if (input.shared === true && !options.share) return json({ error: 'Ce lien de direct est indisponible.' }, 403);
     if (!invite) return json({ error: 'Ce direct est réservé aux comptes invités qui ont accepté.' }, 403);
@@ -910,7 +987,7 @@ async function live(request, env, url) {
       if(invite.stage_limit===null||invite.stage_limit>=invite.audience_limit)
         publishSources=['camera','microphone'].filter(source=>call[source]===true);
     }
-    const refused=await reserveLiveAdmission(db,room,account,input.device,input.transfer,time);
+    const refused=await reserveLiveAdmission(db,room,account,input.device,input.transfer,time,shield);
     if(refused)return refused;
     hostIdentity = invite.host_id;
   }
@@ -923,7 +1000,10 @@ async function live(request, env, url) {
         publishSources.length?{canPublishSources:publishSources}:{}) }
   };
   const studioActive=!host&&!callMode&&Boolean(await db.prepare('SELECT id FROM studios WHERE live=? AND closed=0').bind(room).first());
-  return json({ url: config.url, room, options, hostIdentity, callMode, sessionCall, limits, studioActive, monitor, token: await signLiveToken(config, claims) });
+  if(!host&&await liveShieldDenied(db,room,account,shield))return json({error:'Direct introuvable.'},404);
+  if(env.ANGEL_SHIELD_INSTALLATION==='on'&&env.ANGEL_SHIELD_INDIVIDUAL==='on'&&!callMode)
+      await liveShieldRegisterIdentity(db,room,identity,account,shield,Date.now());
+    return json({ url: config.url, room, options, hostIdentity, callMode, sessionCall, limits, studioActive, monitor, token: await signLiveToken(config, claims) });
 }
 
 
