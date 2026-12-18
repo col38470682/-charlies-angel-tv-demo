@@ -1,5 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const patch=fs.readFileSync(__dirname+'/capture-readiness-v1-4-2-5.js','utf8');
+const dir=fs.existsSync(__dirname+'/../patches/capture-readiness-v1-4-2-5.js')?__dirname+'/../patches':__dirname;
+const patch=fs.readFileSync(dir+'/capture-readiness-v1-4-2-5.js','utf8');
 let gets=0,queries=0,prior=0;
 const payload='Charlie Angel TV synthetic recording storage probe; no personal data.\n';
 const oldData={captureEnabled:false,egress:'list-authorized',cameras:[{source:'cam1',status:'video-track-observed'},{source:'cam2',status:'video-track-observed'},{source:'cam3',status:'excluded'}]};
