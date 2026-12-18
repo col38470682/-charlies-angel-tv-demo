@@ -1,0 +1,19 @@
+# Angel Live Engine 1.3 — bilan final et historique créateur
+18 décembre 2026, environnement test uniquement. Branche codex/angel-live-engine-v1-3 dérivée de 1.2. Version Worker active 8f4bcdb8 (précédente b0428333). Candidat intégral comparé au contenu de l'éditeur avant publication et préfixe inchangé.
+## Installation
+Migration additive migrations/angel-live-report-v1-3.sql, confirmée sur charlies-angel-tv-test-db : 3 tables, 3 index et 5 triggers. Ajouter patches/angel-live-engine-v1-3.js au bundle 1.2. Le client lisible est déjà embarqué dans le patch. Retour arrière Worker b0428333, migration additive conservable. Aucun changement des branches Shield, Feed, main ni des paramètres d'accès Cloudflare.
+## Métriques
+- Durée de début/fin logique observés par le serveur, pas une mesure des images réellement visionnées. Inconnue pour les anciens Lives sans début/fin ou clôture par expiration.
+- Spectateurs uniques : comptes non-hôtes avec admission valide dont le lecteur confirme la jointure ou renouvellement. Dédupliqués. Les présences ne prouvent pas un visionnage humain ou le rendu des médias.
+- Pic : estimation du maximum de comptes ayant une présence déclarée dans une fenêtre de 45 secondes et une admission valide. Les départs/revocations sont pris en compte. Pas de mesure exacte LiveKit du pic simultané.
+- Nouveaux abonnés : insertions réelles dans account_follows pendant présence récente du compte dans le direct du créateur, dédupliquées même après désabonnement/réabonnement. Pas de preuve causale. Les demandes privées non acceptées ne comptent pas.
+- Couverture audience et abonnements uniquement pour les Lives commencés après migration. Null pour les historiques sans couverture. Les autres compteurs sont les actions enregistrées : cœurs (quantités), autres réactions, commentaires, liens partagés, copies de codes séparées, cadeaux, jetons de test débités (registre test_wallet_entries lié au créateur et à la salle). Ne pas présenter ces jetons comme revenus. Revenus réels et sanctions officielles non reliés à une source fiable : null et mention explicite indisponible. Aucun accès aux signalements, identité des spectateurs, codes ou détails de modération dans le rapport.
+- Historique hôte seul, 20 par page avec curseur stable, exclut les appels directs/de groupe et les Lives actifs. Les chambres expirées peuvent figurer sans heure de fermeture vérifiée. Le résumé partageable ne comporte ni identités, ni codes, ni revenus ni statut de modération. Partage volontaire via feuille système ou copie ; aucun rapport rendu public.
+## UI
+Bilan noir-or automatique à partir de la fermeture sécurisée TV/Studio 1.2. État provisoire jusqu'au contrôle final; rafraîchissement sur validation ou bouton Actualiser. Accès historique via « Dernier bilan de séance » dans Mon Live. Détail chiffré des interactions dans le bilan. Aucun changement du direct lui-même.
+## Tests
+- Syntaxe Node et import bundle : PASS ; tests v1.2 et test-live-v1-3.cjs : PASS. SQLite en mémoire, suivi de présence/départs, déduplication, agrégats, registre de test, null historique, autorisations, isolement appels, pagination, parse du client. Aucune transaction réelle.
+- D1 : 11 objets constatés. Worker : version sauvegardée et active. Éditeur indique 482 diagnostics contre 481 avant, nouveau diagnostic statique non analysé ; contrôle local de syntaxe/import réussi.
+- L'aperçu reste bloqué par Cloudflare Access, donc ni le rendu iPhone réel, ni le direct multi-appareils, ni le partage natif n'ont été testés en conditions réelles. À vérifier avant promotion en production.
+## Suite
+Recette iPhone/iPad/Studio, puis 1.4 : conservation, enregistrement/replay avec autorisation. Contrat d'intégration Angel Shield pour statut officiel des sanctions, intégration paiements réels et métriques LiveKit exactes avant de les déclarer opérationnelles.
