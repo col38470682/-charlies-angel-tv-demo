@@ -1,0 +1,11 @@
+# Angel Intro Engine 1.1 — intégration Worker de test
+
+Branche isolée de la branche Angel Shield. Module archivé et testé localement, en attente d'activation dans le générateur du Worker. Après activation, l'introduction s'affichera au premier chargement complet de la page principale réellement servie par le Worker; l'interface existante continuera de s'initialiser derrière l'animation. Aucun changement de route, API, authentification, compte, migration D1, live ou Studio.
+
+- Logo officiel fourni, sans les éléments de la capture d'écran; ressources WebP locales embarquées à la compilation.
+- C en auréole, ailes articulées, T/V en rotations indépendantes décélérées; immobilisation avant l'éclat de l'étoile.
+- Durée normale 3 s; mode mouvement réduit 850 ms. Bouton Passer et touche Échap; annulation si l'application passe en arrière-plan. En cas d'erreur de décodage, délai maximal de sécurité.
+- Thème automatique selon le calendrier local (signature noir/or par défaut). Anniversaire reste disponible dans le prototype, pas d'accès aux données personnelles depuis le module de démarrage.
+
+Vérification locale: `cd worker-test && node --test worker/tests/angel-intro.test.mjs`.
+Build usuel: `npm ci && node worker/build.mjs` depuis worker-test. Activation à effectuer dans le fichier existant worker/build.mjs : ajouter l'import `import { injectAngelIntro } from './angel-intro-build.mjs';` puis entourer la lecture de `web/index.html` par `injectAngelIntro(...)`, avant les remplacements déjà existants. Aucune modification de web/index.html nécessaire. Le fichier de compilation existant n'est pas modifié sur cette branche. Le build Cloudflare complet et la recette sur téléphone restent à exécuter sur la branche de livraison avant fusion/déploiement.
