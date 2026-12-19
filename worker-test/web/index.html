@@ -5605,9 +5605,25 @@ const liveSteps=['browse','profile','configure','settings'];
 let liveEntry='browse';
 let liveOrigin='home';
 let liveCulture={};
+const liveDisciplines=new Map([
+  ['Danse',['Ballet','Salsa','Kompa','Merengue','Danse sur de l’Afrobeat','Dancehall','Hip-hop','Bachata','Danse traditionnelle','Danse contemporaine','Danse sportive','Autre danse']],
+  ['Sport',['Saut à la corde','Gymnastique rythmique','Gymnastique artistique','Gymnastique acrobatique','Trampoline','Fitness','Athlétisme','Natation','Football','Basket-ball','Autre sport']],
+  ['Culture et traditions',['Contes et traditions orales','Patrimoine','Carnaval','Cuisine traditionnelle','Langues et expressions','Artisanat traditionnel','Autre activité culturelle']],
+  ['Arts plastiques',['Poterie et céramique','Dessin','Peinture','Sculpture','Collage','Autres arts plastiques']],
+  ['Musique',['Chant','Percussions','Instruments','Composition','DJ et mixage','Autre activité musicale']],
+  ['Arts de la scène',['Théâtre','Improvisation','Humour','Poésie et slam','Cirque','Autre art de la scène']],
+  ['Jeux et loisirs',['Dominos','Échecs','Dames','Awalé','Belote','Quiz','Jeux vidéo','Autre jeu ou loisir']],
+  ['Sciences et technologie',['Expérience scientifique','Astronomie','Informatique','Robotique','Autre activité scientifique ou technique']],
+  ['Autre',['Autre activité']]
+]);
+function liveCultureOptions(values,selected=''){
+  return '<option value="">Non renseigné</option>'+values.map(value=>
+    '<option'+(value===selected?' selected':'')+'>'+escapeHTML(value)+'</option>').join('');
+}
 const liveCultureFields=[
   ['region','Région ou tradition culturelle',['Haïti','Caraïbes','Afrique de l’Ouest','Autre']],
-  ['style','Type de prestation',['Danse sur de l’Afrobeat','Ballet','Danse traditionnelle','Danse contemporaine','Danse sportive','Autre']],
+  ['theme','Thème du direct',[...liveDisciplines.keys()]],
+  ['style','Discipline ou activité',null],
   ['context','Contexte de la prestation',['Cours','Répétition','Spectacle','Compétition','Autre']]
 ];
 function showLiveSetup(step){
@@ -5768,8 +5784,9 @@ function livePage(){
     '<div class="live-controls"><button type="button" class="pill" data-promotion-demo>Simuler une promotion</button><button type="button" class="pill" data-goal-demo>Tester les objectifs cadeaux</button><button type="button" class="pill" data-poll-demo>Tester un sondage</button></div>'+
     '</section><section data-live-step="settings" '+(liveEntry==='settings'?'':'hidden')+'><h2 tabindex="-1">Paramètres</h2>'+
     '<form class="composer live-form" id="live-culture-form"><fieldset class="live-options"><legend>Région et culture · facultatif</legend>'+
-    liveCultureFields.map(([key,label,values])=>'<p><label>'+label+'</label><select aria-label="'+label+'" name="'+key+'"><option value="">Non renseigné</option>'+
-      values.map(value=>'<option'+(liveCulture[key]===value?' selected':'')+'>'+value+'</option>').join('')+'</select></p>').join('')+
+    liveCultureFields.map(([key,label,values])=>'<p><label>'+label+'<select name="'+key+'"'+
+      (key==='style'&&!liveDisciplines.has(liveCulture.theme)?' disabled':'')+'>'+
+      liveCultureOptions(values??liveDisciplines.get(liveCulture.theme)??[],liveCulture[key])+'</select></label></p>').join('')+
     '</fieldset><div class="live-controls"><button type="button" class="pill" data-live="configure">Retour</button><button class="solid">Enregistrer</button></div></form></section></div>'+
 
     '<div id="live-stage" hidden><header class="live-viewer-header" id="live-viewer-header" hidden><div class="live-viewer-host-tools">'+
@@ -10563,6 +10580,13 @@ function navigateToPage(page, contextualSettings=false){
   }
 }
 $('screen').addEventListener('change',async event=>{
+  if(event.target.form?.id==='live-culture-form'&&event.target.name==='theme'){
+    const disciplines=liveDisciplines.get(event.target.value);
+    const select=event.target.form.elements.namedItem('style');
+    select.innerHTML=liveCultureOptions(disciplines??[]);
+    select.disabled=!disciplines;
+    return;
+  }
   if(event.target.form?.id==='status-form'&&event.target.name==='audience'){
     const restricted=event.target.value==='only_me';
     event.target.form.querySelector('[data-status-permissions]').disabled=restricted;
@@ -10696,7 +10720,7 @@ $('screen').addEventListener('submit',async event=>{
     event.preventDefault();
     liveCulture=Object.fromEntries(new FormData(event.target));
     liveAction('configure');
-    announce('Région et culture enregistrées pour cette préparation.');
+    announce('Le thème et le contexte sont enregistrés pour cette préparation.');
     return;
   }
   if(event.target.id==='public-live-host'){
